@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your machine · $VRAM</title>
+<meta name="description" content="Sign in with your wallet, see your charge, and start your own private AI on a real GPU.">
+<meta name="theme-color" content="#F3F2EE">
+<meta property="og:title" content="$VRAM · your own AI on real GPUs">
+<meta property="og:image" content="https://continad.github.io/vram-site/art/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="art/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..800&family=Onest:wght@400..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css?v=8">
+<link rel="stylesheet" href="css/app.css?v=3">
+</head>
+<body class="app">
+<header class="nav scrolled" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="./" aria-label="VRAM home"><img src="art/mark.svg" alt="" width="30" height="30"><span>VRAM</span></a>
+    <nav class="nav-links mono" aria-label="Site">
+      <a href="./#hold"><i>01</i>Hold</a><a href="./#rig"><i>02</i>Your AI</a><a href="./#log"><i>05</i>Rig log</a><a href="./#datasheet"><i>06</i>Datasheet</a>
+    </nav>
+    <div class="nav-r">
+      <span class="ca mono" id="navCa"><i class="dot"></i>Launching on pump.fun</span>
+      <button class="btn ink sm" type="button" id="walletBtn">Connect</button>
+    </div>
+  </div>
+</header>
+
+<main class="app-main">
+  <!-- signed out -->
+  <section class="gate wrap" id="gate" aria-labelledby="gateH">
+    <div class="gate-copy">
+      <p class="tag mono"><span class="pill">APP</span>Your machine</p>
+      <h1 id="gateH"><span class="ln">Your card.</span><span class="ln">Your AI.</span></h1>
+      <p class="lede">Connect the wallet that holds <b>$VRAM</b>. You'll see your charge, and start a private AI on a real GPU with it.</p>
+      <ul class="gate-points mono">
+        <li><i></i>Signs a message. Never a transaction.</li>
+        <li><i></i>Your tokens never leave your wallet.</li>
+        <li><i></i>Chats and files are encrypted under your wallet.</li>
+      </ul>
+    </div>
+    <div class="gate-card">
+      <canvas id="gateMap" aria-hidden="true"></canvas>
+      <div class="gate-act">
+        <button class="btn ink" type="button" id="signIn">Connect wallet</button>
+        <p class="mono gate-note" id="gateNote">Phantom, Solflare and Backpack work.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- signed in -->
+  <section class="dash wrap" id="dash" hidden aria-label="Your machine">
+    <div class="pre mono" id="preLaunch" hidden><i class="dot"></i><span>Charging starts the minute the coin is live. Your wallet is signed in and ready.</span></div>
+
+    <div class="tiles">
+      <div class="tile big-tile">
+        <span class="mono t-l">Your charge</span>
+        <span class="t-big"><span id="chH">0</span><small id="chUnit">hours on a 24 GB card</small></span>
+        <div class="meter" id="meter" aria-hidden="true"></div>
+        <span class="mono t-s" id="chExp">Charge keeps 7 days.</span>
+      </div>
+      <div class="tile"><span class="mono t-l">You hold</span><b class="t-num" id="held">0</b><span class="mono t-s" id="heldHint">$VRAM in this wallet</span></div>
+      <div class="tile"><span class="mono t-l">This hour</span><b class="t-num" id="share">0%</b><span class="mono t-s">of the GPU pool is yours</span></div>
+      <div class="tile"><span class="mono t-l">Saved</span><b class="t-num" id="store">0 MB</b><span class="mono t-s">of 5 GB for chats and files</span></div>
+    </div>
+
+    <!-- start a machine -->
+    <div class="launch" id="launch">
+      <div class="lc">
+        <p class="mono lx-l">What to run</p>
+        <div class="tpl" role="radiogroup" aria-label="Template">
+          <button type="button" role="radio" aria-checked="true" data-tpl="workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H9l-5 4z"/></svg><b>Your AI</b><small>Chat, files, runs code</small></button>
+          <button type="button" role="radio" aria-checked="false" data-tpl="jupyter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m5 10V5m5 14v-7m5 7V8"/></svg><b>Jupyter</b><small>Notebooks with CUDA</small></button>
+          <button type="button" role="radio" aria-checked="false" data-tpl="ssh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M12 17h7"/></svg><b>SSH</b><small>A bare Linux box</small></button>
+        </div>
+        <ul class="tpl-info mono" id="tplInfo"></ul>
+        <label class="sshk" id="sshK" hidden><span class="mono">Your SSH public key</span><textarea id="sshKey" rows="3" placeholder="ssh-ed25519 AAAA… you@laptop" spellcheck="false"></textarea></label>
+      </div>
+      <div class="lc">
+        <p class="mono lx-l">Card</p>
+        <div class="cards-pick" role="radiogroup" aria-label="GPU" id="cardPick"></div>
+        <div class="lx-go">
+          <span class="mono" id="startHint">&nbsp;</span>
+          <button class="btn ink" type="button" id="startBtn" disabled>Start my machine</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- running machine -->
+    <div class="mach" id="mach" hidden>
+      <div class="mach-l">
+        <div class="mono mach-k"><i class="dot" id="machDot"></i><span id="machState">Starting</span></div>
+        <b class="mach-name" id="machName">Mid-range · 24 GB</b>
+        <ol class="boot mono" id="boot">
+          <li data-k="card">Card reserved</li>
+          <li data-k="boot">Machine booting</li>
+          <li data-k="model">Model loading</li>
+          <li data-k="ready">Ready</li>
+        </ol>
+      </div>
+      <div class="mach-r">
+        <dl class="mono mach-facts">
+          <div><dt>Card</dt><dd id="mGpu">-</dd></div>
+          <div><dt>Machine ID</dt><dd id="mId">-</dd></div>
+          <div><dt>Running</dt><dd id="mUp">0 m</dd></div>
+          <div><dt>Charge left</dt><dd id="mLeft">-</dd></div>
+        </dl>
+        <div class="mach-access" id="access" hidden></div>
+        <button class="btn line" type="button" id="stopBtn">Stop machine</button>
+      </div>
+    </div>
+
+    <!-- the workspace -->
+    <div class="ws beam live-ws" id="ws" aria-label="Your workspace">
+      <aside class="ws-side">
+        <div class="ws-brand"><img src="art/mark.svg" alt="" width="22" height="22"><b>Your AI</b></div>
+        <button class="btn line sm new-chat" type="button" id="newChat">New chat</button>
+        <p class="mono ws-l">Chats</p>
+        <ul class="ws-chats" id="chatList"><li class="muted">No chats yet</li></ul>
+        <p class="mono ws-l">Files</p>
+        <ul class="ws-files" id="fileList"><li class="muted">Drop files in the chat</li></ul>
+      </aside>
+      <div class="ws-main">
+        <div class="ws-top mono"><span id="chatTitle">New chat</span><span class="ws-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private · on your card</span></div>
+        <div class="ws-thread live" id="thread">
+          <div class="ws-empty" id="empty">
+            <img src="art/mark.svg" alt="" width="40" height="40">
+            <b>Start your machine to talk to it.</b>
+            <span>Ask anything. Hand it a CSV, a PDF's text, a wallet export. It writes and runs Python on your card to check its answers.</span>
+            <div class="ideas" id="ideas">
+              <button type="button">Plan a token launch week, hour by hour</button>
+              <button type="button">Here's a CSV, find what's odd in it</button>
+              <button type="button">Write a Python script that backtests a moving average</button>
+            </div>
+          </div>
+        </div>
+        <form class="ws-composer" id="composer">
+          <div class="att-row" id="attRow"></div>
+          <textarea class="ws-ta" id="msg" rows="1" placeholder="Start your machine to talk to it" disabled></textarea>
+          <div class="ws-tools mono">
+            <label class="ws-chip file-btn"><input type="file" id="fileIn" multiple hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5 5 10a1.8 1.8 0 0 0 2.5 2.5L13 7a3 3 0 0 0-4.2-4.2L3.3 8.3"/></svg>Files</label>
+            <span class="ws-chip on">Runs code</span>
+            <span class="ws-model" id="modelName">-</span>
+            <button class="ws-send" type="submit" id="send" aria-label="Send" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <p class="mono foot-note">Signed in as <span id="who">-</span> · <button type="button" class="link" id="signOut">Sign out</button></p>
+  </section>
+</main>
+
+<div class="toast mono" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="js/app.js?v=4" type="module"></script>
+</body>
+</html>

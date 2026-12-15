@@ -404,3 +404,13 @@ input[type=range] { width: 100%; margin: 10px 0 6px; accent-color: var(--ink); h
   .nav-links a i { display: none; }
   .nav-links { font-size: 12.5px; gap: 2px; }
 }
+
+/* round 5: live data */
+.ex-chip.live { background: var(--green); color: #fff; }
+.tr.row { font: 12.5px var(--mono); border-top: 1px solid var(--line-2); font-variant-numeric: tabular-nums; }
+.tr.row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.btn#lxStart { text-decoration: none; }
+@media (max-width: 760px) {
+  .tr.row { grid-template-columns: 1fr 1fr 1fr; row-gap: 4px; }
+  .tr.row span:nth-child(7) { grid-column: 1 / -1; color: var(--mute); }
+}

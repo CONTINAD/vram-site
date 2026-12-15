@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..800&family=Onest:wght@400..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=7">
+<link rel="stylesheet" href="css/site.css?v=8">
 </head>
 <body>
 <a class="skip" href="#console">Skip to the calculator</a>
@@ -113,7 +113,7 @@
       <div class="rig-head">
         <p class="tag mono"><span class="pill">02</span>Your machine</p>
         <h2 id="rigH">Your own AI, on your own card.</h2>
-        <p class="body">Your charge opens a private AI on a real GPU. Talk to it, hand it files, let it write and run code or make images. It remembers your chats and files between sessions, nobody else can read them, there are no message limits, and it shuts itself off when your charge runs out.</p>
+        <p class="body">Your charge opens a private AI on a real GPU. Talk to it, hand it files, let it write and run Python on the card to check its own answers. It keeps your chats and files between sessions, encrypted under your wallet. No message limits, and it shuts itself off when your charge runs out.</p>
       </div>
 
       <div class="ws beam" id="ws" aria-label="Example of the workspace running on your card">
@@ -125,11 +125,11 @@
             <div class="ws-left mono"><span>Charge left</span><span id="wsLeft">0 h 00 m</span></div>
             <div class="ws-bar"><i id="wsBar"></i></div>
           </div>
-          <p class="mono ws-l">Loaded on the card</p>
+          <p class="mono ws-l">Model on your card</p>
           <ul class="ws-models">
-            <li class="on"><span>Qwen 2.5 32B</span><small class="mono">chat · code</small></li>
-            <li><span>Llama 3.1 8B</span><small class="mono">fast</small></li>
-            <li><span>Flux</span><small class="mono">images</small></li>
+            <li class="on" data-m="0"><span>Qwen 2.5 14B</span><small class="mono">24 GB card</small></li>
+            <li data-m="1"><span>Qwen 2.5 32B</span><small class="mono">48 GB card</small></li>
+            <li data-m="2"><span>Qwen 2.5 72B</span><small class="mono">80 GB card</small></li>
           </ul>
           <p class="mono ws-l">Chats</p>
           <ul class="ws-chats">
@@ -150,9 +150,8 @@
             <div class="ws-input" id="wsInput"><span class="ph">Ask your machine anything…</span></div>
             <div class="ws-tools mono">
               <span class="ws-chip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5 5 10a1.8 1.8 0 0 0 2.5 2.5L13 7a3 3 0 0 0-4.2-4.2L3.3 8.3"/></svg>Files</span>
-              <span class="ws-chip on">Code</span>
-              <span class="ws-chip">Images</span>
-              <span class="ws-model">Qwen 2.5 32B</span>
+              <span class="ws-chip on">Runs code</span>
+              <span class="ws-model" id="wsModel">Qwen 2.5 14B</span>
               <span class="ws-send" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span>
             </div>
           </div>
@@ -163,9 +162,8 @@
         <div class="lx-col">
           <p class="mono lx-l">Or skip the workspace and take the bare machine</p>
           <div class="tpl" role="radiogroup" aria-label="Template">
-            <button type="button" role="radio" aria-checked="true" data-tpl="workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H9l-5 4z"/></svg><b>Workspace</b><small>Chat, files, code, images</small></button>
-            <button type="button" role="radio" aria-checked="false" data-tpl="comfyui"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M11 7h4a2 2 0 0 1 2 2v4"/></svg><b>ComfyUI</b><small>Image and video pipelines</small></button>
-            <button type="button" role="radio" aria-checked="false" data-tpl="jupyter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m5 10V5m5 14v-7m5 7V8"/></svg><b>Jupyter</b><small>Train and test models</small></button>
+            <button type="button" role="radio" aria-checked="true" data-tpl="workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H9l-5 4z"/></svg><b>Your AI</b><small>Chat, files, runs code</small></button>
+            <button type="button" role="radio" aria-checked="false" data-tpl="jupyter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m5 10V5m5 14v-7m5 7V8"/></svg><b>Jupyter</b><small>Notebooks with CUDA</small></button>
             <button type="button" role="radio" aria-checked="false" data-tpl="ssh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M12 17h7"/></svg><b>SSH</b><small>A bare Linux box with CUDA</small></button>
           </div>
         </div>
@@ -178,7 +176,7 @@
           </div>
           <div class="lx-go">
             <span class="mono" id="lxLeft">&nbsp;</span>
-            <button class="btn ink" type="button" id="lxStart" disabled title="Opens when the coin is live">Start · opens at launch</button>
+            <a class="btn ink" id="lxStart" href="app.html">Open your machine</a>
           </div>
         </div>
       </div>
@@ -244,10 +242,10 @@
       </div>
       <div class="table" role="table" aria-label="Rig log">
         <div class="tr th mono" role="row"><span role="columnheader">When</span><span role="columnheader">Wallet</span><span role="columnheader">Card</span><span role="columnheader">Tool</span><span role="columnheader">Minutes</span><span role="columnheader">Cost</span><span role="columnheader">Machine ID</span></div>
-        <div class="tr empty" role="row"><span role="cell">Nothing has run yet. The first session shows up here the minute it starts.</span></div>
+        <div class="tr empty" role="row" id="logEmpty"><span role="cell">Nothing has run yet. The first session shows up here the minute it starts.</span></div>
       </div>
       <div class="totals mono">
-        <span><b>0</b> sessions</span><span><b>0.0</b> GPU-h used</span><span><b>$0.00</b> paid to the GPU cloud</span><span><b>0</b> fee claims</span>
+        <span><b id="tSess">0</b> sessions</span><span><b id="tGpu">0.0</b> GPU-h used</span><span><b id="tPaid">$0.00</b> paid to the GPU cloud</span><span><b id="tClaims">0</b> fee claims</span>
       </div>
     </div>
   </section>
@@ -279,7 +277,7 @@
         <div><dt>If you sell</dt><dd>Your charge stops growing. What you already charged is still yours.</dd></div>
         <div><dt>Never charge</dt><dd>The pump.fun curve, the liquidity pool and the treasury</dd></div>
         <div><dt>Bigger cards</dt><dd>Spend charge faster: 24 GB 1× · 48 GB 2× · 80 GB 4×</dd></div>
-        <div><dt>Your machine</dt><dd>Open WebUI with Ollama and ComfyUI on your card. Chats and files save to your own 5 GB volume between sessions. Delete it any time.</dd></div>
+        <div><dt>Your machine</dt><dd>Your own AI (Qwen 2.5, 14B to 72B by card) that runs Python on the card, or Jupyter, or plain SSH. Chats and files are encrypted under your wallet, up to 5 GB. Delete them any time.</dd></div>
         <div><dt>Sign-in</dt><dd>Signs a message. Never a transaction.</dd></div>
         <div><dt>Treasury</dt><dd>Public wallet, posted at launch</dd></div>
         <div><dt>Contract</dt><dd>Posted here the minute it's live</dd></div>
@@ -297,6 +295,6 @@
 </footer>
 
 <div class="toast mono" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/main.js?v=8" type="module"></script>
+<script src="js/main.js?v=9" type="module"></script>
 </body>
 </html>

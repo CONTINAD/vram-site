@@ -1,5 +1,6 @@
 // $VRAM site. The memory map is the product: each block is a slice of today's GPU pool,
 // every holder owns a run of blocks, yours is the green one. Everything before launch is labelled Example.
+import { API } from "./api.js";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -93,7 +94,7 @@ const map = (() => {
   const flip = new Float32Array(BLOCKS).fill(-1e9);
   const born = new Float32Array(BLOCKS);
   const pulse = new Float32Array(BLOCKS).fill(-1e9);
-  let share = 0, hover = -3, W = 0, H = 0, dpr = 1, t0 = performance.now(), visible = true, raf = 0;
+  let share = 0, hover = -3, W = 0, H = 0, dpr = 1, t0 = performance.now(), visible = true, raf = 0, live = false;
 
   function assign(s) {
     const next = new Array(BLOCKS);
@@ -158,7 +159,7 @@ const map = (() => {
     const i = y * COLS + x; if (i < 0 || i >= BLOCKS) return;
     hover = i; const o = owner[i];
     const n = owner.filter((v) => v === o).length;
-    tip.textContent = o === -1 ? `Your charge · ${n} block${n === 1 ? "" : "s"} today` : `Example holder ${wallets[o].id} · ${n} blocks`;
+    tip.textContent = o === -1 ? `Your charge · ${n} block${n === 1 ? "" : "s"} today` : `${live ? "Holder" : "Example holder"} ${wallets[o].id} · ${n} blocks`;
     tip.hidden = false; tip.style.left = `${((x + .5) / COLS) * 100}%`; tip.style.top = `${(y / ROWS) * 100}%`;
     kick();
   });
@@ -179,6 +180,14 @@ const map = (() => {
   }
   return {
     setShare(s) { share = s; assign(s); kick(); placeTag(); },
+    // real holders from the engine replace the Example once the coin is live
+    setHolders(list) {
+      if (!list.length) return;
+      live = true;
+      wallets.length = 0;
+      list.forEach((h, i) => wallets.push({ id: `${h.wallet.slice(0, 4)}…${h.wallet.slice(-4)}`, w: h.amount, tone: i % 4 }));
+      assign(share); kick(); placeTag();
+    },
     intro,
   };
 })();
@@ -187,10 +196,16 @@ map.intro();
 
 /* ---------------- your machine: the workspace (Example) ---------------- */
 const CARDS = [["Mid-range", "24 GB"], ["Workstation", "48 GB"], ["Datacenter", "80 GB"]];
+const MODELS = ["Qwen 2.5 14B", "Qwen 2.5 32B", "Qwen 2.5 72B"];
+function syncModel() {
+  $$(".ws-models li").forEach((li) => li.classList.toggle("on", +li.dataset.m === S.card));
+  $("#wsModel").textContent = MODELS[S.card];
+}
 $$(".tpl button").forEach((b) => b.addEventListener("click", () => $$(".tpl button").forEach((x) => x.setAttribute("aria-checked", x === b))));
 $$(".cards-pick button").forEach((b) => b.addEventListener("click", () => {
-  S.card = +b.dataset.gpu; render(false);
+  S.card = +b.dataset.gpu; render(false); syncModel();
 }));
+$$(".seg button").forEach((b) => b.addEventListener("click", syncModel));
 const ws = (() => {
   const thread = $("#wsThread"), input = $("#wsInput");
   let run = 0, visible = false, paused = false, ended = false;
@@ -223,7 +238,7 @@ const ws = (() => {
     const boot = add('<p class="mono ws-sys">Starting your machine</p><ul class="trace"></ul>', "ws-msg sys");
     const bl = boot.querySelector(".trace");
     await step(bl, "Card reserved", `${CARDS[S.card][0]} · ${CARDS[S.card][1]}`, my, 700); if (my !== run) return;
-    await step(bl, "Models loaded", "Qwen 2.5 32B, Flux", my, 900); if (my !== run) return;
+    await step(bl, "Model loaded", MODELS[S.card], my, 900); if (my !== run) return;
     await step(bl, "Workspace ready", "only you can open it", my, 600); if (my !== run) return;
     await wait(700); if (my !== run) return;
     // 2. you ask
@@ -381,12 +396,37 @@ const links = $$(".nav-links a");
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#${e.target.id}`)); }), { rootMargin: "-45% 0px -50% 0px" });
 ["hold", "rig", "crews", "fees", "log", "datasheet"].forEach((id) => io.observe(document.getElementById(id)));
 
-// Connect only reads the public address. Charging starts at launch; nothing is signed here.
-$("#connect").addEventListener("click", async () => {
-  const p = window.phantom?.solana || window.solana || window.solflare || window.backpack;
-  if (!p) return toast("No Solana wallet found in this browser.");
+// Connect opens the app, where sign-in happens (a signed message, never a transaction).
+$("#connect").addEventListener("click", () => { location.href = "app.html"; });
+
+/* ---------------- live data from the engine ---------------- */
+const ago = (t) => { const s = (Date.now() - new Date(t).getTime()) / 1000; return s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} m ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`; };
+const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+async function loadLive() {
   try {
-    const r = await p.connect(); const k = (r?.publicKey || p.publicKey)?.toString();
-    if (k) { $("#connect").textContent = `${k.slice(0, 4)}…${k.slice(-4)}`; toast("Connected. Your charge shows up here at launch."); }
-  } catch (e) { toast("Connection cancelled."); }
-});
+    const [st, lg] = await Promise.all([fetch(API + "/api/stats").then((r) => r.json()), fetch(API + "/api/log").then((r) => r.json())]);
+    if (st.live && st.top?.length) {
+      map.setHolders(st.top);
+      const chip = $("#hold .ex-chip"); if (chip) { chip.textContent = "Live"; chip.classList.add("live"); }
+      if (st.held > 0) { $("#aLocked").value = fmt(Math.min(100, (st.held / SUPPLY) * 100), 1); render(); }
+    }
+    const t = lg.totals || {};
+    $("#tSess").textContent = fmt(t.sessions || 0);
+    $("#tGpu").textContent = fmt(t.gpuH || 0, 1);
+    $("#tPaid").textContent = `$${fmt(t.paidUsd || 0, 2)}`;
+    $("#tClaims").textContent = fmt(t.claims || 0);
+    if (lg.sessions?.length) {
+      $("#logEmpty")?.remove();
+      $$(".log .tr.row").forEach((r) => r.remove());
+      const table = $(".log .table");
+      lg.sessions.slice(0, 25).forEach((s) => {
+        const d = document.createElement("div"); d.className = "tr row"; d.setAttribute("role", "row");
+        d.innerHTML = [ago(s.at), s.wallet, s.card, { workspace: "Your AI", jupyter: "Jupyter", ssh: "SSH" }[s.tool] || s.tool,
+          s.running ? "running" : fmt(s.minutes), `$${fmt(s.cost, 2)}`, s.machineId || "-"].map((v) => `<span role="cell">${escH(v)}</span>`).join("");
+        table.appendChild(d);
+      });
+    }
+  } catch { /* engine not reachable: the page keeps its Example and empty states */ }
+}
+loadLive();
+setInterval(loadLive, 60000);
