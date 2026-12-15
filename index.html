@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>$VRAM · lock the coin, run on real GPUs</title>
+<meta name="description" content="Creator fees rent real GPUs. Lock $VRAM and you get a share of the hours every day, for as long as your lock runs.">
+<meta name="theme-color" content="#F3F2EE">
+<meta property="og:type" content="website">
+<meta property="og:title" content="$VRAM · lock the coin, run on real GPUs">
+<meta property="og:description" content="Creator fees rent real GPUs. Lock $VRAM and you get a share of the hours every day.">
+<link rel="icon" href="art/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..800&family=Onest:wght@400..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css?v=2">
+</head>
+<body>
+<a class="skip" href="#lock">Skip to the lock</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="VRAM home"><img src="art/mark.svg" alt="" width="30" height="30"><span>VRAM</span></a>
+    <nav class="nav-links mono" aria-label="Sections">
+      <a href="#lock"><i>01</i>Lock</a><a href="#rig"><i>02</i>Rig</a><a href="#crews"><i>03</i>Crews</a><a href="#fees"><i>04</i>Fees</a><a href="#datasheet"><i>05</i>Datasheet</a>
+    </nav>
+    <div class="nav-r">
+      <span class="ca mono" title="The contract address goes here the moment the coin is live"><i class="dot"></i>Launching on pump.fun</span>
+      <button class="btn ink sm" type="button" id="connect">Connect</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 01 hero: the memory map is the product -->
+  <section class="hero" id="lock" aria-labelledby="heroH">
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <p class="tag mono"><span class="pill">01</span>GPU time for holders</p>
+        <h1 id="heroH"><span class="ln">Lock it.</span><span class="ln">Run it.</span></h1>
+        <p class="lede">Creator fees rent real GPUs. Lock <b>$VRAM</b> and you get a share of the hours, every day, for as long as your lock runs.</p>
+        <div class="hero-cta">
+          <a class="btn ink" href="#console">Work out my hours</a>
+          <a class="btn line" href="#fees">Where the GPUs come from</a>
+        </div>
+        <ul class="facts mono" aria-label="Key rules">
+          <li><b>0</b> tokens sent to us</li>
+          <li><b>3×</b> for a 180-day lock</li>
+          <li><b>00:00</b> UTC daily refill</li>
+        </ul>
+      </div>
+
+      <div class="console" id="console" aria-label="Memory map and your lock">
+        <div class="cs-head mono">
+          <span><b>Memory map</b> · today's GPU pool</span>
+          <span class="ex-chip">Example</span>
+        </div>
+        <div class="map-wrap">
+          <canvas id="map" aria-label="Grid of 512 memory blocks. Each block is a slice of today's GPU hours; your lock is the dark run."></canvas>
+          <div class="map-tip mono" id="mapTip" hidden></div>
+        </div>
+        <div class="cs-legend mono">
+          <span><i class="sw you"></i>Your lock</span><span><i class="sw other"></i>Other locks</span><span id="blockSize">1 block = 2.1 GPU-h</span>
+        </div>
+        <div class="cs-ctl">
+          <div class="ctl">
+            <label class="mono" for="amt">You lock</label>
+            <div class="amt-row"><input id="amtNum" class="num" inputmode="numeric" aria-label="Tokens to lock" value="5,000,000"><span class="unit mono">$VRAM</span></div>
+            <input id="amt" type="range" min="0" max="40" step="1" value="23" aria-describedby="amtHint">
+            <span class="hint mono" id="amtHint">0.50% of supply</span>
+          </div>
+          <div class="ctl">
+            <span class="mono lbl">For</span>
+            <div class="seg" role="radiogroup" aria-label="Lock length">
+              <button type="button" role="radio" aria-checked="false" data-days="30">30 d<small>1×</small></button>
+              <button type="button" role="radio" aria-checked="true" data-days="90">90 d<small>2×</small></button>
+              <button type="button" role="radio" aria-checked="false" data-days="180">180 d<small>3×</small></button>
+            </div>
+          </div>
+          <div class="out" aria-live="polite">
+            <span class="mono lbl">You get</span>
+            <span class="big"><span id="outH">23.6</span><small>GPU-h a day</small></span>
+            <span class="mono sub" id="outSub">23 hours on a mid-range card, every day</span>
+          </div>
+        </div>
+        <details class="assume">
+          <summary class="mono">Assumptions behind these numbers</summary>
+          <div class="as-grid">
+            <label><span class="mono">Daily volume ($)</span><input id="aVol" class="num" inputmode="numeric" value="250,000"></label>
+            <label><span class="mono">Creator fee share (%)</span><input id="aFee" class="num" inputmode="decimal" value="0.30"></label>
+            <label><span class="mono">GPU price ($ per hour)</span><input id="aGpu" class="num" inputmode="decimal" value="0.69"></label>
+            <label><span class="mono">Supply locked (%)</span><input id="aLocked" class="num" inputmode="decimal" value="30"></label>
+          </div>
+          <p class="as-note">Pool = volume × fee share ÷ GPU price. Your share = your locked amount × multiplier, out of everyone's. Change any number; nothing here is a promise.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 the rig: start a GPU -->
+  <section class="rig" id="rig" aria-labelledby="rigH">
+    <div class="wrap rig-in">
+      <div class="rig-copy">
+        <p class="tag mono"><span class="pill">02</span>The rig</p>
+        <h2 id="rigH">Press start. It's a real GPU.</h2>
+        <p class="body">Your hours open a full machine in the cloud with the tool already installed. It stops itself when your hours run out, and whatever you don't use goes back to everyone.</p>
+      </div>
+      <div class="launcher">
+        <div class="lx-pick">
+          <p class="mono lx-l">Template</p>
+          <div class="tpl" role="radiogroup" aria-label="Template">
+            <button type="button" role="radio" aria-checked="true" data-tpl="comfyui"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M11 7h4a2 2 0 0 1 2 2v4"/></svg><b>ComfyUI</b><small>Images and video</small></button>
+            <button type="button" role="radio" aria-checked="false" data-tpl="ollama"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H9l-5 4z"/></svg><b>Ollama</b><small>Run open models</small></button>
+            <button type="button" role="radio" aria-checked="false" data-tpl="jupyter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m5 10V5m5 14v-7m5 7V8"/></svg><b>Jupyter</b><small>Train and test</small></button>
+            <button type="button" role="radio" aria-checked="false" data-tpl="ssh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M12 17h7"/></svg><b>SSH</b><small>Bare machine</small></button>
+          </div>
+          <p class="mono lx-l">Card</p>
+          <div class="cards-pick" role="radiogroup" aria-label="GPU">
+            <button type="button" role="radio" aria-checked="true" data-gpu="0"><b>Mid-range</b><span class="mono">24 GB · 1 hour = 1 GPU-h</span></button>
+            <button type="button" role="radio" aria-checked="false" data-gpu="1"><b>Workstation</b><span class="mono">48 GB · 1 hour = 2 GPU-h</span></button>
+            <button type="button" role="radio" aria-checked="false" data-gpu="2"><b>Datacenter</b><span class="mono">80 GB · 1 hour = 4 GPU-h</span></button>
+          </div>
+          <div class="lx-go">
+            <span class="mono" id="lxLeft">Your 23.6 GPU-h = <b>23 h 36 m</b> on this card</span>
+            <button class="btn ink" type="button" id="lxStart" disabled title="Opens when the coin is live">Start · opens at launch</button>
+          </div>
+        </div>
+        <div class="term" aria-label="Example session log">
+          <div class="term-bar mono"><span><i></i><i></i><i></i></span><span id="termTitle">session · comfyui · mid-range</span><span class="ex-chip dark">Example</span></div>
+          <ol class="term-log mono" id="termLog" aria-live="off"></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 crews -->
+  <section class="crews" id="crews" aria-labelledby="crewH">
+    <div class="wrap crews-in">
+      <div class="crew-copy">
+        <p class="tag mono"><span class="pill">03</span>Crews</p>
+        <h2 id="crewH">Pool your hours. Rent the big cards.</h2>
+        <p class="body">One lock gets you an evening on one card. Five locks together get a fine-tune on eight datacenter cards. A crew leader starts the job, everyone's hours are drawn in proportion, and every member sees the same live log.</p>
+      </div>
+      <div class="crew-stage" id="crewStage" aria-label="Example crew pooling hours into one job">
+        <span class="ex-chip">Example</span>
+        <ul class="members mono" id="members"></ul>
+        <div class="job" id="job">
+          <div class="job-top mono"><span>CREW JOB</span><span id="jobState">Pooling…</span></div>
+          <b class="job-name">Fine-tune a 7B model</b>
+          <div class="job-gpus" id="jobGpus" aria-hidden="true"></div>
+          <div class="job-meter"><i id="jobFill"></i></div>
+          <div class="job-foot mono"><span id="jobHave">0</span> of <span>96</span> GPU-h pooled · 8 datacenter cards × 3 h</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 fees -> GPUs, on the board itself -->
+  <section class="fees" id="fees" aria-labelledby="feeH">
+    <div class="wrap">
+      <div class="fee-head">
+        <p class="tag mono light"><span class="pill">04</span>Where the GPUs come from</p>
+        <h2 id="feeH">Every trade pays for compute.</h2>
+      </div>
+      <div class="board" id="board">
+        <svg class="traces" id="traces" aria-hidden="true"></svg>
+        <ol class="nodes">
+          <li><span class="chip-n mono">A</span><b>Trades</b><small>Anyone buys or sells $VRAM on pump.fun.</small></li>
+          <li><span class="chip-n mono">B</span><b>Creator fees</b><small>A slice of every trade, claimed to the treasury on a schedule. Each claim is a Solscan link.</small></li>
+          <li><span class="chip-n mono">C</span><b>Treasury</b><small>A public wallet. It only pays the GPU cloud.</small></li>
+          <li><span class="chip-n mono">D</span><b>GPU cloud</b><small>Cards rented by the hour. That day's fees set that day's pool.</small></li>
+          <li><span class="chip-n mono">E</span><b>Your session</b><small>Your share of the pool, every day, while your lock runs.</small></li>
+        </ol>
+      </div>
+      <div class="owned">
+        <div class="owned-copy">
+          <h3>Cards we own</h3>
+          <p>Renting comes first. Each time the treasury can pay a whole month of one card up front, the rig reserves a dedicated card and gives it a number. Owned cards serve locks first, so queues get shorter as the coin grows.</p>
+        </div>
+        <ol class="slots" id="slots" aria-label="Owned card slots, none yet"></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 the public log -->
+  <section class="log" id="log" aria-labelledby="logH">
+    <div class="wrap">
+      <div class="log-head">
+        <p class="tag mono"><span class="pill">05</span>Rig log</p>
+        <h2 id="logH">Proof, not promises.</h2>
+        <p class="body">Every session and every fee claim lands here in public: the card, the tool, the minutes, what it cost, and the cloud's own ID for the machine. Anyone can add it up.</p>
+      </div>
+      <div class="table" role="table" aria-label="Rig log">
+        <div class="tr th mono" role="row"><span role="columnheader">When</span><span role="columnheader">Wallet</span><span role="columnheader">Card</span><span role="columnheader">Tool</span><span role="columnheader">Minutes</span><span role="columnheader">Cost</span><span role="columnheader">Machine ID</span></div>
+        <div class="tr empty" role="row"><span role="cell">Nothing has run yet. The first session shows up here the minute it starts.</span></div>
+      </div>
+      <div class="totals mono">
+        <span><b>0</b> sessions</span><span><b>0.0</b> GPU-h used</span><span><b>$0.00</b> paid to the GPU cloud</span><span><b>0</b> fee claims</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- datasheet -->
+  <section class="sheet" id="datasheet" aria-labelledby="sheetH">
+    <div class="wrap sheet-in">
+      <div class="sheet-l">
+        <p class="tag mono"><span class="pill">06</span>Datasheet</p>
+        <h2 id="sheetH">VRAM‑1</h2>
+        <p class="body">Every rule on one page. If it isn't here, it doesn't happen.</p>
+      </div>
+      <dl class="spec mono">
+        <div><dt>Lock contract</dt><dd>Streamflow Token Lock. Audited, not ours. Your tokens never touch us.</dd></div>
+        <div><dt>Minimum lock</dt><dd>30 days</dd></div>
+        <div><dt>Multiplier</dt><dd>30 d 1× · 90 d 2× · 180 d 3×</dd></div>
+        <div><dt>Your share</dt><dd>your amount × multiplier ÷ everyone's</dd></div>
+        <div><dt>Pool refill</dt><dd>Daily, 00:00 UTC, from the last day's fees</dd></div>
+        <div><dt>Unused hours</dt><dd>Back into the next day's pool</dd></div>
+        <div><dt>Bigger cards</dt><dd>Use hours faster: 1× / 2× / 4×</dd></div>
+        <div><dt>Sign-in</dt><dd>Signs a message. Never a transaction.</dd></div>
+        <div><dt>Treasury</dt><dd>Public wallet, posted at launch</dd></div>
+        <div><dt>Contract</dt><dd>Posted here the minute it's live</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <canvas id="footMap" aria-hidden="true"></canvas>
+  <div class="wrap foot-in">
+    <span class="mono">$VRAM · lock the coin, run on real GPUs</span>
+    <span class="foot-links mono"><a href="#lock">Lock</a><a href="#rig">Rig</a><a href="#log">Rig log</a><span class="ca"><i class="dot"></i>Launching on pump.fun</span></span>
+  </div>
+</footer>
+
+<div class="toast mono" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="js/main.js?v=3" type="module"></script>
+</body>
+</html>
