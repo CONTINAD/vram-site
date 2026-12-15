@@ -1,5 +1,5 @@
 // $VRAM site. The memory map is the product: each block is a slice of today's GPU pool,
-// every lock owns a run of blocks, yours is the dark one. Everything before launch is labelled Example.
+// every holder owns a run of blocks, yours is the green one. Everything before launch is labelled Example.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17,17 +17,17 @@ const fakeAddr = (r) => Array.from({ length: 4 }, () => B58[Math.floor(r() * 58)
 
 /* ---------------- calculator ---------------- */
 const AMOUNTS = [0, 10e3, 25e3, 50e3, 100e3, 250e3, 500e3, 750e3, 1e6, 1.5e6, 2e6, 2.5e6, 3e6, 4e6, 5e6, 6e6, 7.5e6, 10e6, 12.5e6, 15e6, 20e6, 25e6, 30e6, 40e6, 50e6];
-const SUPPLY = 1e9, AVG_MULT = 1.5;
-const MULT = { 30: 1, 90: 2, 180: 3 };
+const SUPPLY = 1e9, MIN_HOLD = 100e3;
 const CARD_FACTOR = [1, 2, 4];
-const S = { amt: 5e6, days: 90, card: 0 };
+const CARD_NAME = ["Mid-range card", "Workstation card", "Datacenter card"];
+const S = { amt: 20e6, card: 0 };
 const num = (el) => { const v = parseFloat(String(el.value).replace(/[^0-9.]/g, "")); return isFinite(v) ? v : 0; };
 
 function calc() {
-  const vol = num($("#aVol")), fee = num($("#aFee")) / 100, price = Math.max(.01, num($("#aGpu"))), locked = Math.min(100, num($("#aLocked"))) / 100;
+  const vol = num($("#aVol")), fee = num($("#aFee")) / 100, price = Math.max(.01, num($("#aGpu"))), held = Math.min(100, num($("#aLocked"))) / 100;
   const pool = (vol * fee) / price;
-  const others = SUPPLY * locked * AVG_MULT;
-  const you = S.amt * MULT[S.days];
+  const others = SUPPLY * held;
+  const you = S.amt >= MIN_HOLD ? S.amt : 0;
   const share = you > 0 ? you / (others + you) : 0;
   return { pool, share, hours: pool * share };
 }
@@ -37,12 +37,16 @@ slider.value = AMOUNTS.indexOf(S.amt);
 
 function render(fromMap = true) {
   const r = calc();
-  $("#outH").textContent = r.hours >= 100 ? fmt(r.hours) : fmt(r.hours, 1);
-  $("#outSub").textContent = r.hours > 0 ? `${hm(r.hours)} on a mid-range card, every day` : "Lock any amount to get a share";
+  const f = CARD_FACTOR[S.card], onCard = r.hours / f;
+  ticker(onCard);
+  $("#outSub").textContent = r.hours > 0 ? `${fmt(onCard / 24, 2)} h for every hour you hold` : `Hold at least ${fmt(MIN_HOLD)} to charge`;
   $("#amtHint").textContent = `${fmt((S.amt / SUPPLY) * 100, 2)}% of supply`;
+  $("#cardHint").textContent = CARD_NAME[S.card];
   $("#blockSize").textContent = `1 block = ${fmt(r.pool / BLOCKS, r.pool / BLOCKS < 10 ? 2 : 1)} GPU-h`;
-  const f = CARD_FACTOR[S.card];
-  $("#lxLeft").innerHTML = `Your ${fmt(r.hours, 1)} GPU-h = <b>${hm(r.hours / f)}</b> on this card`;
+  $("#lxLeft").innerHTML = r.hours > 0 ? `A day of holding = <b>${hm(onCard)}</b> on this card` : `Hold at least ${fmt(MIN_HOLD)} $VRAM to charge`;
+  const wl = document.getElementById("wsLeft"); if (wl) wl.textContent = hm(onCard);
+  $$(".seg button").forEach((x) => x.setAttribute("aria-checked", +x.dataset.card === S.card));
+  $$(".cards-pick button").forEach((x) => x.setAttribute("aria-checked", +x.dataset.gpu === S.card));
   if (fromMap) map.setShare(r.share);
 }
 slider.addEventListener("input", () => { S.amt = AMOUNTS[+slider.value]; amtNum.value = fmt(S.amt); render(); });
@@ -52,10 +56,20 @@ amtNum.addEventListener("input", () => {
   slider.value = best; render();
 });
 amtNum.addEventListener("blur", () => (amtNum.value = fmt(S.amt)));
-$$(".seg button").forEach((b) => b.addEventListener("click", () => {
-  $$(".seg button").forEach((x) => x.setAttribute("aria-checked", x === b));
-  S.days = +b.dataset.days; render();
-}));
+$$(".seg button").forEach((b) => b.addEventListener("click", () => { S.card = +b.dataset.card; render(false); }));
+// number ticker: the big figure counts to its new value instead of jumping
+let shown = 0, tickRaf = 0;
+function ticker(to) {
+  const el = $("#outH"), from = shown, t0 = performance.now(), dur = reduce ? 0 : 520;
+  cancelAnimationFrame(tickRaf);
+  const out = (v) => (el.textContent = v >= 100 ? fmt(v) : fmt(v, 1));
+  const step = (now) => {
+    const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 4);
+    shown = from + (to - from) * e; out(shown);
+    if (k < 1) tickRaf = requestAnimationFrame(step);
+  };
+  tickRaf = requestAnimationFrame(step);
+}
 ["#aVol", "#aFee", "#aGpu", "#aLocked"].forEach((s) => $(s).addEventListener("input", () => render()));
 
 /* ---------------- memory map ---------------- */
@@ -64,7 +78,7 @@ const map = (() => {
   const cv = $("#map"), ctx = cv.getContext("2d"), tip = $("#mapTip");
   const r = rng(7);
   // example locks: a long tail, like a real holder list
-  const wallets = Array.from({ length: 22 }, (_, i) => ({ id: fakeAddr(r), w: Math.pow(r(), 2.2) * 10 + .25, days: [30, 90, 180][Math.floor(r() * 3)], tone: i % 4 }));
+  const wallets = Array.from({ length: 22 }, (_, i) => ({ id: fakeAddr(r), w: Math.pow(r(), 2.2) * 10 + .25, tone: i % 4 }));
   const tones = ["#CFCDC4", "#BEBCB2", "#DAD8D0", "#C6C4BA"]; // everyone else in stone; green is only ever you
   const order = []; // serpentine fill order
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) order.push(y * COLS + (y % 2 ? COLS - 1 - x : x));
@@ -137,7 +151,7 @@ const map = (() => {
     const i = y * COLS + x; if (i < 0 || i >= BLOCKS) return;
     hover = i; const o = owner[i];
     const n = owner.filter((v) => v === o).length;
-    tip.textContent = o === -1 ? `Your lock · ${n} blocks · ${S.days} days` : `Example wallet ${wallets[o].id} · ${n} blocks · ${wallets[o].days} days`;
+    tip.textContent = o === -1 ? `Your charge · ${n} block${n === 1 ? "" : "s"} today` : `Example holder ${wallets[o].id} · ${n} blocks`;
     tip.hidden = false; tip.style.left = `${((x + .5) / COLS) * 100}%`; tip.style.top = `${(y / ROWS) * 100}%`;
     kick();
   });
@@ -145,50 +159,93 @@ const map = (() => {
   new ResizeObserver(() => { size(); kick(); }).observe(cv);
   new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) kick(); }).observe(cv);
   size();
+  // a pinned label at the end of your run, so the idea reads without hovering
+  const tag = $("#youTag");
+  function placeTag() {
+    const mine = owner.filter((v) => v === -1).length;
+    if (!mine) { tag.hidden = true; return; }
+    const last = order[mine - 1], x = last % COLS, y = Math.floor(last / COLS);
+    tag.hidden = false;
+    tag.innerHTML = `<b>You</b> ${mine} block${mine === 1 ? "" : "s"}`;
+    tag.style.left = `${((x + .5) / COLS) * 100}%`; tag.style.top = `${((y + 1) / ROWS) * 100}%`;
+    tag.classList.toggle("flip", x > COLS - 6);
+  }
   return {
-    setShare(s) { share = s; assign(s); kick(); },
+    setShare(s) { share = s; assign(s); kick(); placeTag(); },
     intro,
   };
 })();
 render();
 map.intro();
 
-/* ---------------- launcher + session log (Example) ---------------- */
-const CARDS = ["mid-range", "workstation", "datacenter"];
-const SCRIPTS = {
-  comfyui: [["cmd", "$ vram start comfyui"], ["", "signed in · message only, no transaction"], ["ok", "card reserved · 24 GB"], ["bar", "pulling ComfyUI"], ["ok", "models loaded · SDXL, Flux"], ["url", "ready · your ComfyUI opens in the browser"], ["", "auto-stop when your hours run out"]],
-  ollama: [["cmd", "$ vram start ollama"], ["", "signed in · message only, no transaction"], ["ok", "card reserved"], ["bar", "pulling Ollama"], ["ok", "model pulled · llama 3.1 8B"], ["url", "ready · API and chat open in the browser"], ["", "auto-stop when your hours run out"]],
-  jupyter: [["cmd", "$ vram start jupyter"], ["", "signed in · message only, no transaction"], ["ok", "card reserved"], ["bar", "pulling PyTorch + CUDA"], ["ok", "your files mounted · /workspace"], ["url", "ready · JupyterLab opens in the browser"], ["", "auto-stop when your hours run out"]],
-  ssh: [["cmd", "$ vram start ssh"], ["", "signed in · message only, no transaction"], ["ok", "card reserved"], ["bar", "booting Ubuntu + CUDA"], ["ok", "your public key added"], ["url", "ready · ssh command copied"], ["", "auto-stop when your hours run out"]],
-};
-const term = (() => {
-  const log = $("#termLog"); let run = 0, visible = false, tpl = "comfyui";
-  const stamp = (s) => `00:${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-  async function play() {
-    const my = ++run; log.innerHTML = "";
-    $("#termTitle").textContent = `session · ${tpl} · ${CARDS[S.card]}`;
-    let sec = 0;
-    for (const [kind, text] of SCRIPTS[tpl]) {
-      if (my !== run) return;
-      const li = document.createElement("li");
-      sec += kind === "bar" ? 38 : 3 + Math.floor(Math.random() * 5);
-      li.innerHTML = `<span class="t">${stamp(sec)}</span><span class="${kind === "cmd" ? "cmd" : kind === "url" ? "url" : ""}">${text}${kind === "bar" ? '<span class="bar"><i></i></span>' : ""}</span><span class="ok">${kind === "ok" || kind === "bar" ? "ok" : ""}</span>`;
-      log.appendChild(li); requestAnimationFrame(() => li.classList.add("in"));
-      if (kind === "bar") { const i = li.querySelector(".bar i"); await wait(60); i.style.transition = "width 1.6s cubic-bezier(.22,1,.36,1)"; i.style.width = "100%"; await wait(1700); }
-      else await wait(reduce ? 0 : kind === "cmd" ? 900 : 650);
-    }
-    const r = calc(); const left = r.hours / CARD_FACTOR[S.card];
-    const li = document.createElement("li");
-    li.innerHTML = `<span class="t">${stamp(sec + 2)}</span><span>time left today <b class="cmd">${hm(left)}</b></span><span></span>`;
-    log.appendChild(li); requestAnimationFrame(() => li.classList.add("in"));
-    await wait(5200); if (my === run && visible) play();
+/* ---------------- your machine: the workspace (Example) ---------------- */
+const CARDS = [["Mid-range", "24 GB"], ["Workstation", "48 GB"], ["Datacenter", "80 GB"]];
+$$(".tpl button").forEach((b) => b.addEventListener("click", () => $$(".tpl button").forEach((x) => x.setAttribute("aria-checked", x === b))));
+$$(".cards-pick button").forEach((b) => b.addEventListener("click", () => {
+  S.card = +b.dataset.gpu; render(false);
+}));
+const ws = (() => {
+  const thread = $("#wsThread"), input = $("#wsInput");
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+  let run = 0, visible = false;
+  const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  const add = (html, cls) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; thread.appendChild(d); requestAnimationFrame(() => d.classList.add("in")); thread.scrollTop = thread.scrollHeight; return d; };
+  async function type(text, my) {
+    input.innerHTML = '<span class="typed"></span><i class="caret"></i>';
+    const t = input.firstChild;
+    for (let i = 1; i <= text.length; i++) { if (my !== run) return; t.textContent = text.slice(0, i); await wait(18 + Math.random() * 22); }
   }
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  new IntersectionObserver(([e]) => { const was = visible; visible = e.isIntersecting; if (visible && !was) play(); else if (!visible) run++; }, { threshold: .3 }).observe(log);
-  return { set(t) { tpl = t; if (visible) play(); }, again() { if (visible) play(); } };
+  async function stream(el, text, my) {
+    const words = text.split(" ");
+    for (let i = 1; i <= words.length; i++) { if (my !== run) return; el.textContent = words.slice(0, i).join(" "); thread.scrollTop = thread.scrollHeight; await wait(34); }
+  }
+  async function step(list, label, detail, my, ms = 900) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="st-ic"><i class="spin"></i></span><span>${label}</span><small class="mono">${detail || ""}</small>`;
+    list.appendChild(li); requestAnimationFrame(() => li.classList.add("in"));
+    await wait(ms); if (my !== run) return;
+    li.querySelector(".st-ic").innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>'; li.classList.add("done");
+  }
+  async function play() {
+    const my = ++run; thread.innerHTML = ""; input.innerHTML = '<span class="ph">Ask your machine anything…</span>';
+    // 1. the machine boots
+    const boot = add('<p class="mono ws-sys">Starting your machine</p><ul class="trace"></ul>', "ws-msg sys");
+    const bl = boot.querySelector(".trace");
+    await step(bl, "Card reserved", `${CARDS[S.card][0]} · ${CARDS[S.card][1]}`, my, 700); if (my !== run) return;
+    await step(bl, "Models loaded", "Qwen 2.5 32B, Flux", my, 900); if (my !== run) return;
+    await step(bl, "Workspace ready", "only you can open it", my, 600); if (my !== run) return;
+    await wait(700); if (my !== run) return;
+    // 2. you ask
+    const q = "Here are my trades from this year. Where did I lose the most, and what do the losses have in common?";
+    await type(q, my); if (my !== run) return;
+    await wait(350); if (my !== run) return;
+    input.innerHTML = '<span class="ph">Ask your machine anything…</span>';
+    add(`<div class="att mono"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"/><path d="M9 2v3h3"/></svg>trades.csv<small>1,204 rows</small></div><p>${esc(q)}</p>`, "ws-msg you");
+    await wait(600); if (my !== run) return;
+    // 3. it works on your card: an agent trace
+    const work = add('<div class="ws-who mono"><img src="art/mark.svg" alt="" width="16" height="16">Your machine<span class="shimmer">Working on your card</span></div><ul class="trace"></ul>', "ws-msg ai");
+    const tl = work.querySelector(".trace"), sh = work.querySelector(".shimmer"), began = performance.now();
+    await step(tl, "Read trades.csv", "1,204 rows", my, 800); if (my !== run) return;
+    await step(tl, "Wrote analysis.py and ran it", "0.8 s on the card", my, 1300); if (my !== run) return;
+    const code = document.createElement("pre"); code.className = "code mono";
+    code.innerHTML = '<span class="k">df</span> = read_csv(<span class="s">"trades.csv"</span>)\nlosses = df[df.pnl &lt; 0].groupby(<span class="s">"coin"</span>)\nlosses.pnl.sum().nsmallest(<span class="n">3</span>)';
+    tl.appendChild(code); requestAnimationFrame(() => code.classList.add("in"));
+    await step(tl, "Grouped losses by how long you held", "", my, 900); if (my !== run) return;
+    sh.classList.add("done"); sh.textContent = `Done in ${fmt((performance.now() - began) / 1000, 1)} s`;
+    // 4. the answer
+    const p1 = document.createElement("p"); work.appendChild(p1);
+    await stream(p1, "Three coins made up most of it. You bought all three in their first hour and sold inside ten minutes:", my); if (my !== run) return;
+    const tbl = document.createElement("div"); tbl.className = "mini mono";
+    tbl.innerHTML = [["$GLOOP", "−4.1 SOL", "held 6 m"], ["$ZINGO", "−2.7 SOL", "held 9 m"], ["$PLONK", "−1.9 SOL", "held 4 m"]].map((r) => `<span>${r[0]}</span><span class="neg">${r[1]}</span><span>${r[2]}</span>`).join("");
+    work.appendChild(tbl); requestAnimationFrame(() => tbl.classList.add("in"));
+    await wait(500); if (my !== run) return;
+    const p2 = document.createElement("p"); work.appendChild(p2);
+    await stream(p2, "Everything you held longer than a day finished up. Want me to write that as a rule and check it against the whole year?", my); if (my !== run) return;
+    await wait(6500); if (my === run && visible) play();
+  }
+  new IntersectionObserver(([e]) => { const was = visible; visible = e.isIntersecting; if (visible && !was) play(); else if (!visible) run++; }, { threshold: .25 }).observe($("#ws"));
+  return { restart() { if (visible) play(); } };
 })();
-$$(".tpl button").forEach((b) => b.addEventListener("click", () => { $$(".tpl button").forEach((x) => x.setAttribute("aria-checked", x === b)); term.set(b.dataset.tpl); }));
-$$(".cards-pick button").forEach((b) => b.addEventListener("click", () => { $$(".cards-pick button").forEach((x) => x.setAttribute("aria-checked", x === b)); S.card = +b.dataset.gpu; render(false); term.again(); }));
 
 /* ---------------- crews (Example) ---------------- */
 (() => {
@@ -300,14 +357,14 @@ const nav = $("#nav");
 addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
 const links = $$(".nav-links a");
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#${e.target.id}`)); }), { rootMargin: "-45% 0px -50% 0px" });
-["lock", "rig", "crews", "fees", "datasheet"].forEach((id) => io.observe(document.getElementById(id)));
+["hold", "rig", "crews", "fees", "datasheet"].forEach((id) => io.observe(document.getElementById(id)));
 
-// Connect only reads the public address. Locks open at launch; nothing is signed here.
+// Connect only reads the public address. Charging starts at launch; nothing is signed here.
 $("#connect").addEventListener("click", async () => {
   const p = window.phantom?.solana || window.solana || window.solflare || window.backpack;
   if (!p) return toast("No Solana wallet found in this browser.");
   try {
     const r = await p.connect(); const k = (r?.publicKey || p.publicKey)?.toString();
-    if (k) { $("#connect").textContent = `${k.slice(0, 4)}…${k.slice(-4)}`; toast("Connected. Your lock shows up here at launch."); }
+    if (k) { $("#connect").textContent = `${k.slice(0, 4)}…${k.slice(-4)}`; toast("Connected. Your charge shows up here at launch."); }
   } catch (e) { toast("Connection cancelled."); }
 });
