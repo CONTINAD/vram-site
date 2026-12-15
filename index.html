@@ -9,11 +9,18 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="$VRAM · hold the coin, run your own AI on real GPUs">
 <meta property="og:description" content="Creator fees rent real GPUs. Hold $VRAM and it charges GPU time for your own private AI.">
+<meta property="og:url" content="https://continad.github.io/vram-site/">
+<meta property="og:image" content="https://continad.github.io/vram-site/art/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="$VRAM · hold the coin, run your own AI on real GPUs">
+<meta name="twitter:image" content="https://continad.github.io/vram-site/art/share.png">
 <link rel="icon" href="art/mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..800&family=Onest:wght@400..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=6">
+<link rel="stylesheet" href="css/site.css?v=7">
 </head>
 <body>
 <a class="skip" href="#console">Skip to the calculator</a>
@@ -22,7 +29,7 @@
   <div class="wrap nav-in">
     <a class="brand" href="#top" aria-label="VRAM home"><img src="art/mark.svg" alt="" width="30" height="30"><span>VRAM</span></a>
     <nav class="nav-links mono" aria-label="Sections">
-      <a href="#hold"><i>01</i>Hold</a><a href="#rig"><i>02</i>Your AI</a><a href="#crews"><i>03</i>Crews</a><a href="#fees"><i>04</i>Fees</a><a href="#datasheet"><i>05</i>Datasheet</a>
+      <a href="#hold"><i>01</i>Hold</a><a href="#rig"><i>02</i>Your AI</a><a href="#crews"><i>03</i>Crews</a><a href="#fees"><i>04</i>Fees</a><a href="#log"><i>05</i>Rig log</a><a href="#datasheet"><i>06</i>Datasheet</a>
     </nav>
     <div class="nav-r">
       <span class="ca mono" title="The contract address goes here the moment the coin is live"><i class="dot"></i>Launching on pump.fun</span>
@@ -83,6 +90,7 @@
             <span class="mono lbl">You charge</span>
             <span class="big"><span id="outH">0</span><small>hours a day on this card</small></span>
             <span class="mono sub" id="outSub">&nbsp;</span>
+            <span class="mono since" id="since" title="Worked out from the numbers above, not live data">Since you opened this page: <b>0 m 00 s</b></span>
           </div>
         </div>
         <details class="assume">
@@ -136,7 +144,7 @@
           </div>
         </aside>
         <div class="ws-main">
-          <div class="ws-top mono"><span>Where did I lose money?</span><span class="ws-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private · on your card</span></div>
+          <div class="ws-top mono"><span>Where did I lose money?</span><button class="ws-pp" type="button" id="wsPP" aria-label="Pause the example">Pause</button><span class="ws-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private · on your card</span></div>
           <div class="ws-thread" id="wsThread" aria-live="off"></div>
           <div class="ws-composer">
             <div class="ws-input" id="wsInput"><span class="ph">Ask your machine anything…</span></div>
@@ -251,6 +259,15 @@
         <p class="tag mono"><span class="pill">06</span>Datasheet</p>
         <h2 id="sheetH">VRAM‑1</h2>
         <p class="body">Every rule on one page. If it isn't here, it doesn't happen.</p>
+        <div class="ca-panel" id="caPanel">
+          <div class="ca-top mono"><span><i class="dot"></i>Contract</span><span class="ca-state" id="caState">Launching on pump.fun</span></div>
+          <code class="ca-addr mono" id="caAddr">Posted here the minute it's live</code>
+          <div class="ca-btns">
+            <button class="btn ink sm" type="button" id="caCopy" disabled>Copy</button>
+            <a class="btn line sm is-off" id="caScan" aria-disabled="true" target="_blank" rel="noopener">Solscan</a>
+            <a class="btn line sm is-off" id="caPump" aria-disabled="true" target="_blank" rel="noopener">pump.fun</a>
+          </div>
+        </div>
       </div>
       <dl class="spec mono">
         <div><dt>Holding</dt><dd>Nothing to lock, stake or send. Your tokens stay in your wallet.</dd></div>
@@ -280,6 +297,6 @@
 </footer>
 
 <div class="toast mono" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/main.js?v=6" type="module"></script>
+<script src="js/main.js?v=8" type="module"></script>
 </body>
 </html>

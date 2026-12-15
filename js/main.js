@@ -43,6 +43,7 @@ function render(fromMap = true) {
   $("#amtHint").textContent = `${fmt((S.amt / SUPPLY) * 100, 2)}% of supply`;
   $("#cardHint").textContent = CARD_NAME[S.card];
   $("#blockSize").textContent = `1 block = ${fmt(r.pool / BLOCKS, r.pool / BLOCKS < 10 ? 2 : 1)} GPU-h`;
+  rate = onCard / 24 / 3600; // card-hours per second of holding
   $("#lxLeft").innerHTML = r.hours > 0 ? `A day of holding = <b>${hm(onCard)}</b> on this card` : `Hold at least ${fmt(MIN_HOLD)} $VRAM to charge`;
   const wl = document.getElementById("wsLeft"); if (wl) wl.textContent = hm(onCard);
   $$(".seg button").forEach((x) => x.setAttribute("aria-checked", +x.dataset.card === S.card));
@@ -57,6 +58,12 @@ amtNum.addEventListener("input", () => {
 });
 amtNum.addEventListener("blur", () => (amtNum.value = fmt(S.amt)));
 $$(".seg button").forEach((b) => b.addEventListener("click", () => { S.card = +b.dataset.card; render(false); }));
+// charge since the page opened, at the rate above: shows that charge grows by the minute
+let rate = 0; const opened = performance.now();
+setInterval(() => {
+  const s = Math.round(rate * ((performance.now() - opened) / 1000) * 3600);
+  $("#since b").textContent = rate > 0 ? `${Math.floor(s / 60)} m ${String(s % 60).padStart(2, "0")} s` : "nothing yet";
+}, 1000);
 // number ticker: the big figure counts to its new value instead of jumping
 let shown = 0, tickRaf = 0;
 function ticker(to) {
@@ -186,8 +193,12 @@ $$(".cards-pick button").forEach((b) => b.addEventListener("click", () => {
 }));
 const ws = (() => {
   const thread = $("#wsThread"), input = $("#wsInput");
-  const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
-  let run = 0, visible = false;
+  let run = 0, visible = false, paused = false, ended = false;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const wait = async (ms) => { await sleep(reduce ? 0 : ms); while (paused) await sleep(120); };
+  const pp = $("#wsPP");
+  const setPP = () => { pp.textContent = ended ? "Replay" : paused ? "Play" : "Pause"; pp.setAttribute("aria-label", `${pp.textContent} the example`); };
+  pp.addEventListener("click", () => { if (ended) { paused = false; ended = false; setPP(); play(); return; } paused = !paused; setPP(); });
   const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   const add = (html, cls) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; thread.appendChild(d); requestAnimationFrame(() => d.classList.add("in")); thread.scrollTop = thread.scrollHeight; return d; };
   async function type(text, my) {
@@ -207,7 +218,7 @@ const ws = (() => {
     li.querySelector(".st-ic").innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>'; li.classList.add("done");
   }
   async function play() {
-    const my = ++run; thread.innerHTML = ""; input.innerHTML = '<span class="ph">Ask your machine anything…</span>';
+    const my = ++run; ended = false; setPP(); thread.innerHTML = ""; input.innerHTML = '<span class="ph">Ask your machine anything…</span>';
     // 1. the machine boots
     const boot = add('<p class="mono ws-sys">Starting your machine</p><ul class="trace"></ul>', "ws-msg sys");
     const bl = boot.querySelector(".trace");
@@ -241,7 +252,8 @@ const ws = (() => {
     await wait(500); if (my !== run) return;
     const p2 = document.createElement("p"); work.appendChild(p2);
     await stream(p2, "Everything you held longer than a day finished up. Want me to write that as a rule and check it against the whole year?", my); if (my !== run) return;
-    await wait(6500); if (my === run && visible) play();
+    ended = true; setPP();
+    await sleep(9000); if (my === run && visible && ended && !paused) play();
   }
   new IntersectionObserver(([e]) => { const was = visible; visible = e.isIntersecting; if (visible && !was) play(); else if (!visible) run++; }, { threshold: .25 }).observe($("#ws"));
   return { restart() { if (visible) play(); } };
@@ -352,12 +364,22 @@ $("#slots").innerHTML = Array.from({ length: 8 }, (_, i) => `<li><b>CARD ${Strin
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop); }).observe(cv);
 })();
 
+/* ---------------- contract panel ---------------- */
+const CA = ""; // paste the mint here at launch; everything below switches on
+if (CA) {
+  $("#caAddr").textContent = CA; $("#caState").textContent = "Live on pump.fun";
+  $("#caCopy").disabled = false;
+  [["#caScan", `https://solscan.io/token/${CA}`], ["#caPump", `https://pump.fun/coin/${CA}`]].forEach(([s, h]) => { const a = $(s); a.href = h; a.classList.remove("is-off"); a.removeAttribute("aria-disabled"); });
+  $$(".ca").forEach((el) => (el.innerHTML = `<i class="dot"></i>${CA.slice(0, 4)}…${CA.slice(-4)}`));
+  $("#caCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(CA); toast("Contract copied."); } catch (e) { toast(CA); } });
+}
+
 /* ---------------- nav ---------------- */
 const nav = $("#nav");
 addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
 const links = $$(".nav-links a");
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#${e.target.id}`)); }), { rootMargin: "-45% 0px -50% 0px" });
-["hold", "rig", "crews", "fees", "datasheet"].forEach((id) => io.observe(document.getElementById(id)));
+["hold", "rig", "crews", "fees", "log", "datasheet"].forEach((id) => io.observe(document.getElementById(id)));
 
 // Connect only reads the public address. Charging starts at launch; nothing is signed here.
 $("#connect").addEventListener("click", async () => {
