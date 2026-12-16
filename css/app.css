@@ -309,3 +309,15 @@ li:hover > .x { opacity: 1; }
 .by-pay .pv-steps li > span:first-child { color: #8C8D84; }
 .by-pay .pv-steps code { color: var(--paper); overflow-wrap: anywhere; }
 .by-pay .amt { color: #7FD6A3; }
+
+/* v10: studio renders on paper tiles */
+.launch .cards-pick button { background: radial-gradient(ellipse 34% 6% at 50% 84px, rgba(14, 15, 12, .18), transparent 70%), linear-gradient(180deg, #FBFAF7 0%, #ECEAE3 100%); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); padding-top: 100px; }
+.launch .cards-pick button img { top: 10px; max-height: 84px; filter: drop-shadow(0 8px 10px rgba(14, 15, 12, .22)); }
+.launch .cards-pick button .cp-t b, .launch .cards-pick .cp-n { color: var(--ink); }
+.launch .cards-pick .cp-h { color: var(--green-ink); }
+.launch .cards-pick .cp-x { color: var(--mute-2); }
+.launch .cards-pick button[aria-checked=true] { box-shadow: inset 0 0 0 2px var(--ink), 0 12px 26px -14px rgba(14, 15, 12, .35); }
+.launch .cards-pick button.locked { background: linear-gradient(180deg, #F6F5F1 0%, #EEEDE8 100%); }
+.launch .cards-pick button.locked img { filter: grayscale(1); opacity: .4; }
+.launch .cards-pick button.locked .cp-t b, .launch .cards-pick button.locked .cp-n { color: var(--mute-2); }
+.launch .cards-pick .lk { stroke: var(--mute-2); }

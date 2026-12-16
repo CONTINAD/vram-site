@@ -101,29 +101,21 @@ function ticker(to) {
 }
 ["#aVol", "#aFee", "#aGpu", "#aLocked"].forEach((s) => $(s).addEventListener("input", () => render()));
 
-/* ---------------- the card on the bench ---------------- */
-let rig = null, rigWant = [1, 0];
-function rigShow(card, fill) { rigWant = [card, fill]; if (rig) { rig.setTier(card); rig.setFill(fill); } }
-// the 3D card sits in the space the overlays leave free
-function rigBand() {
-  if (!rig) return;
-  const cv = $("#card3d").getBoundingClientRect();
-  if (innerWidth <= 900) { rig.setBand({ x: 8, y: 10, w: cv.width - 16, h: cv.height - 16 }); return; }
-  const hold = $(".st-hold").getBoundingClientRect(), chat = $("#stChat"), head = $(".st-head").getBoundingClientRect(), leg = $("#blockSize").getBoundingClientRect();
-  const left = hold.right - cv.left + 12;
-  const right = chat.offsetParent ? chat.getBoundingClientRect().left - cv.left - 12 : cv.width - 24;
-  const top = head.bottom - cv.top + 6, bottom = leg.top - cv.top - 4;
-  rig.setBand({ x: left, y: top, w: Math.max(200, right - left), h: Math.max(160, bottom - top) });
+/* ---------------- the card + its memory bank ---------------- */
+// The card is a studio render (one per tier). Under it, the card's memory chips: each chip is a slice of a day
+// on that card, and the green part is the share your holding charges.
+const bank = $("#bank");
+let artCard = -1;
+function rigShow(card, fill) {
+  if (card !== artCard) {
+    $$("#cardArt img").forEach((im) => im.classList.toggle("on", +im.dataset.c === card));
+    bank.style.setProperty("--n", CHIPS[card]);
+    bank.innerHTML = Array.from({ length: CHIPS[card] }, () => "<i><b></b></i>").join("");
+    artCard = card;
+  }
+  const lit = Math.max(0, Math.min(1, fill)) * CHIPS[card];
+  $$("i", bank).forEach((c, i) => c.style.setProperty("--f", Math.max(0, Math.min(1, lit - i)).toFixed(3)));
 }
-(async () => {
-  try {
-    const { createRig } = await import("./rig3d.js?v=9");
-    rig = await createRig($("#card3d"));
-    rig.setTier(rigWant[0]); rig.setFill(rigWant[1]);
-    rigBand();
-    new ResizeObserver(rigBand).observe($("#console"));
-  } catch (e) { $("#console").classList.add("no-gl"); }
-})();
 render();
 
 /* ---------------- section headings rise word by word, once ---------------- */

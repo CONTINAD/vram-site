@@ -176,7 +176,7 @@ function renderMe(me) {
   renderPerks(me); renderResume(me); renderBuy(me);
   if (S.card == null || S.card > Math.max(0, me.tier)) S.card = Math.max(0, me.tier); // start on the biggest card the holding unlocks
   $("#cardPick").innerHTML = me.cards.map((c, i) => `<button type="button" role="radio" aria-checked="${i === S.card}" data-card="${i}" ${usable(c, i) ? "" : 'aria-disabled="true"'} class="${usable(c, i) ? "" : "locked"}">
-    <img src="art/cards/card-${i}.webp" alt="" loading="lazy" decoding="async">
+    <img src="art/cards/card-${i}-sm.webp" alt="" loading="lazy" decoding="async">
     <span class="cp-t"><b>${c.vram}</b>${usable(c, i) ? "" : '<svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.6"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/></svg>'}</span><span class="cp-n">${c.name}${c.gpus > 1 ? ` · ${c.gpus} cards` : ""}</span>
     <span class="mono cp-h">${usable(c, i) ? `${hm(c.hours)} of charge` : `Hold ${big(c.min)}`}</span><span class="mono cp-x">${c.factor}x charge</span></button>`).join("");
   $$("#cardPick button").forEach((b) => b.addEventListener("click", () => {

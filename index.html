@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..800&family=Onest:wght@400..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20">
+<link rel="stylesheet" href="css/site.css?v=23">
 </head>
 <body>
 <a class="skip" href="#console">Skip to the calculator</a>
@@ -55,7 +55,7 @@
       </div>
 
       <div class="stage" id="console" aria-label="Your card, your charge and the model it runs">
-        <canvas id="card3d" aria-hidden="true"></canvas>
+        <div class="cardart" id="cardArt" aria-hidden="true"><div class="ca-imgs"><img src="art/cards/card-0.webp" alt="" width="1600" height="934" data-c="0" decoding="async" loading=lazy><img src="art/cards/card-1.webp" alt="" width="1600" height="1148" data-c="1" class=on decoding="async" fetchpriority=high><img src="art/cards/card-2.webp" alt="" width="1600" height="848" data-c="2" decoding="async" loading=lazy><img src="art/cards/card-3.webp" alt="" width="1600" height="793" data-c="3" decoding="async" loading=lazy></div><div class="bank" id="bank"></div></div>
         <div class="st-head mono">
           <span><b id="stName">Workstation · 48 GB</b><span id="stGpu">A40 class · GDDR6</span></span>
           <span class="ex-chip dark">Example</span>
@@ -178,10 +178,10 @@
         <div class="lx-col">
           <p class="mono lx-l">Card</p>
           <div class="cards-pick" role="radiogroup" aria-label="GPU">
-            <button type="button" role="radio" aria-checked="true" data-gpu="0"><img src="art/cards/card-0.webp" alt="" width="720" height="562" loading="lazy" decoding="async"><b>Mid-range</b><span class="mono">24 GB · 1× charge</span></button>
-            <button type="button" role="radio" aria-checked="false" data-gpu="1"><img src="art/cards/card-1.webp" alt="" width="720" height="519" loading="lazy" decoding="async"><b>Workstation</b><span class="mono">48 GB · about 2× charge</span></button>
-            <button type="button" role="radio" aria-checked="false" data-gpu="2"><img src="art/cards/card-2.webp" alt="" width="720" height="874" loading="lazy" decoding="async"><b>Datacenter</b><span class="mono">80 GB · about 6× charge</span></button>
-            <button type="button" role="radio" aria-checked="false" data-gpu="3"><img src="art/cards/card-3.webp" alt="" width="720" height="456" loading="lazy" decoding="async"><b>Cluster</b><span class="mono">2×80 GB · about 12× charge</span></button>
+            <button type="button" role="radio" aria-checked="true" data-gpu="0"><img src="art/cards/card-0-sm.webp" alt="" width="720" height="420" loading="lazy" decoding="async"><b>Mid-range</b><span class="mono">24 GB · 1× charge</span></button>
+            <button type="button" role="radio" aria-checked="false" data-gpu="1"><img src="art/cards/card-1-sm.webp" alt="" width="720" height="516" loading="lazy" decoding="async"><b>Workstation</b><span class="mono">48 GB · about 2× charge</span></button>
+            <button type="button" role="radio" aria-checked="false" data-gpu="2"><img src="art/cards/card-2-sm.webp" alt="" width="720" height="382" loading="lazy" decoding="async"><b>Datacenter</b><span class="mono">80 GB · about 6× charge</span></button>
+            <button type="button" role="radio" aria-checked="false" data-gpu="3"><img src="art/cards/card-3-sm.webp" alt="" width="720" height="357" loading="lazy" decoding="async"><b>Cluster</b><span class="mono">2×80 GB · about 12× charge</span></button>
           </div>
           <div class="lx-go">
             <span class="mono" id="lxLeft">&nbsp;</span>
@@ -205,7 +205,7 @@
           <span class="lv-k0"></span><span>Card</span><span>Models</span><span>Context</span><span>Charge weight</span><span>Charge keeps</span><span>Saved workspace</span><span>Bought time</span><span>Busy hours</span>
         </div>
         <article class="lv" data-lv="0">
-          <div class="lv-top"><img src="art/cards/card-0.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 1</span><b class="lv-hold">100K</b><span class="mono lv-u">$VRAM held</span></div>
+          <div class="lv-top"><img src="art/cards/card-0-sm.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 1</span><b class="lv-hold">100K</b><span class="mono lv-u">$VRAM held</span></div>
           <span data-k="Card" class="lv-c"><b>24 GB</b><small class="mono">Mid-range</small></span>
           <span data-k="Models" class="lv-c">Qwen3.8 27B, gpt-oss 20B</span>
           <span data-k="Context" class="lv-c mono">16k</span>
@@ -216,7 +216,7 @@
           <span data-k="Busy hours" class="lv-c mono">-</span>
         </article>
         <article class="lv" data-lv="1">
-          <div class="lv-top"><img src="art/cards/card-1.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 2</span><b class="lv-hold">1M</b><span class="mono lv-u">$VRAM held</span></div>
+          <div class="lv-top"><img src="art/cards/card-1-sm.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 2</span><b class="lv-hold">1M</b><span class="mono lv-u">$VRAM held</span></div>
           <span data-k="Card" class="lv-c"><b>48 GB</b><small class="mono">Workstation</small></span>
           <span data-k="Models" class="lv-c">Qwen4 35B, Qwen3.8 27B 8-bit</span>
           <span data-k="Context" class="lv-c mono">32k</span>
@@ -227,7 +227,7 @@
           <span data-k="Busy hours" class="lv-c mono">-</span>
         </article>
         <article class="lv" data-lv="2">
-          <div class="lv-top"><img src="art/cards/card-2.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 3</span><b class="lv-hold">5M</b><span class="mono lv-u">$VRAM held</span></div>
+          <div class="lv-top"><img src="art/cards/card-2-sm.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 3</span><b class="lv-hold">5M</b><span class="mono lv-u">$VRAM held</span></div>
           <span data-k="Card" class="lv-c"><b>80 GB</b><small class="mono">Datacenter</small></span>
           <span data-k="Models" class="lv-c">gpt-oss 120B</span>
           <span data-k="Context" class="lv-c mono">64k</span>
@@ -238,7 +238,7 @@
           <span data-k="Busy hours" class="lv-c mono">Starts first</span>
         </article>
         <article class="lv" data-lv="3">
-          <div class="lv-top"><img src="art/cards/card-3.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 4</span><b class="lv-hold">20M</b><span class="mono lv-u">$VRAM held</span></div>
+          <div class="lv-top"><img src="art/cards/card-3-sm.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 4</span><b class="lv-hold">20M</b><span class="mono lv-u">$VRAM held</span></div>
           <span data-k="Card" class="lv-c"><b>2×80 GB</b><small class="mono">Cluster</small></span>
           <span data-k="Models" class="lv-c">Nemotron 3.5 Super, Ornith 1.5 122B, Qwen4 35B full</span>
           <span data-k="Context" class="lv-c mono">64k</span>
@@ -391,6 +391,6 @@
 </footer>
 
 <div class="toast mono" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/main.js?v=18" type="module"></script>
+<script src="js/main.js?v=19" type="module"></script>
 </body>
 </html>
