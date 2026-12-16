@@ -1,5 +1,5 @@
-// $VRAM site. The memory map is the product: each block is a slice of today's GPU pool,
-// every holder owns a run of blocks, yours is the green one. Everything before launch is labelled Example.
+// $VRAM site. The hero is the card itself with its lid off: each memory chip is a slice of a day on it,
+// and the green part is yours. Everything before launch is labelled Example.
 import { API } from "./api.js";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -19,9 +19,17 @@ const fakeAddr = (r) => Array.from({ length: 4 }, () => B58[Math.floor(r() * 58)
 /* ---------------- calculator ---------------- */
 const AMOUNTS = [0, 10e3, 25e3, 50e3, 100e3, 250e3, 500e3, 750e3, 1e6, 1.5e6, 2e6, 2.5e6, 3e6, 4e6, 5e6, 6e6, 7.5e6, 10e6, 12.5e6, 15e6, 20e6, 25e6, 30e6, 40e6, 50e6];
 const SUPPLY = 1e9, MIN_HOLD = 100e3;
-const CARD_FACTOR = [1, 2, 4];
-const CARD_NAME = ["Mid-range card", "Workstation card", "Datacenter card"];
-const S = { amt: 20e6, card: 0 };
+const CARD_FACTOR = [1, 2, 6, 12]; // typical; a running machine spends at its real price (engine config.js)
+const CARD_NAME = ["Mid-range", "Workstation", "Datacenter", "Cluster"];
+const CARD_GB = ["24 GB", "48 GB", "80 GB", "2×80 GB"];
+const TIER_MIN = [100e3, 1e6, 5e6, 20e6];
+const CARDS = [["Mid-range", "24 GB"], ["Workstation", "48 GB"], ["Datacenter", "80 GB"], ["Cluster", "2×80 GB"]];
+const MODELS = ["gpt-oss 20B", "Qwen3 32B", "gpt-oss 120B", "Qwen3 235B"];
+const CHIPS = [12, 24, 6, 12]; // memory chips drawn on each card in the hero
+const GPU_CLASS = ["RTX A5000 class · GDDR6", "A40 class · GDDR6", "A100 / H100 class · HBM", "2 × A100 / H100 · HBM"]; // the biggest model each card runs // matches the engine's TIER_MINS default
+const tierOf = (a) => TIER_MIN.reduce((t, m, i) => (a >= m ? i : t), -1);
+const short = (n) => (n >= 1e6 ? fmt(n / 1e6, n % 1e6 ? 1 : 0) + "M" : fmt(n / 1e3) + "K");
+const S = { amt: 2e6, card: 1, auto: true };
 const num = (el) => { const v = parseFloat(String(el.value).replace(/[^0-9.]/g, "")); return isFinite(v) ? v : 0; };
 
 function calc() {
@@ -38,18 +46,27 @@ slider.value = AMOUNTS.indexOf(S.amt);
 
 function render(fromMap = true) {
   const r = calc();
+  const tier = tierOf(S.amt);
+  if (S.auto || S.card > tier) S.card = Math.max(0, tier);
   const f = CARD_FACTOR[S.card], onCard = r.hours / f;
   ticker(onCard);
-  $("#outSub").textContent = r.hours > 0 ? `${fmt(onCard / 24, 2)} h for every hour you hold` : `Hold at least ${fmt(MIN_HOLD)} to charge`;
+  $("#outSub").textContent = r.hours <= 0 ? `Hold at least ${fmt(MIN_HOLD)} to charge` : onCard >= 24 ? "The whole card, all day. The rest keeps 7 days" : `${fmt(onCard / 24, 2)} h for every hour you hold`;
   $("#amtHint").textContent = `${fmt((S.amt / SUPPLY) * 100, 2)}% of supply`;
-  $("#cardHint").textContent = CARD_NAME[S.card];
-  $("#blockSize").textContent = `1 block = ${fmt(r.pool / BLOCKS, r.pool / BLOCKS < 10 ? 2 : 1)} GPU-h`;
+  const next = TIER_MIN[tier + 1];
+  $("#cardHint").textContent = tier < 0 ? `Hold ${short(MIN_HOLD)} to unlock the first card` : next ? `${CARD_NAME[S.card]} · ${short(next - S.amt)} more unlocks ${CARD_GB[tier + 1]}` : `${CARD_NAME[S.card]} · every card unlocked`;
+  $$(".seg button, .cards-pick button").forEach((x) => { const c = +(x.dataset.card ?? x.dataset.gpu); x.classList.toggle("locked", c > tier); });
+  const per = 24 / CHIPS[S.card];
+  $("#blockSize").innerHTML = `<i></i>Each chip is ${per === 1 ? "one hour" : `${fmt(per)} hours`} a day of this card. Green is yours.`;
+  $("#stName").textContent = `${CARD_NAME[S.card]} · ${CARD_GB[S.card]}`;
+  $("#stGpu").textContent = GPU_CLASS[S.card];
+  $("#scModel").textContent = MODELS[S.card];
   rate = onCard / 24 / 3600; // card-hours per second of holding
   $("#lxLeft").innerHTML = r.hours > 0 ? `A day of holding = <b>${hm(onCard)}</b> on this card` : `Hold at least ${fmt(MIN_HOLD)} $VRAM to charge`;
   const wl = document.getElementById("wsLeft"); if (wl) wl.textContent = hm(onCard);
   $$(".seg button").forEach((x) => x.setAttribute("aria-checked", +x.dataset.card === S.card));
   $$(".cards-pick button").forEach((x) => x.setAttribute("aria-checked", +x.dataset.gpu === S.card));
-  if (fromMap) map.setShare(r.share);
+  syncModel();
+  rigShow(S.card, onCard / 24);
 }
 slider.addEventListener("input", () => { S.amt = AMOUNTS[+slider.value]; amtNum.value = fmt(S.amt); render(); });
 amtNum.addEventListener("input", () => {
@@ -58,7 +75,12 @@ amtNum.addEventListener("input", () => {
   slider.value = best; render();
 });
 amtNum.addEventListener("blur", () => (amtNum.value = fmt(S.amt)));
-$$(".seg button").forEach((b) => b.addEventListener("click", () => { S.card = +b.dataset.card; render(false); }));
+// picking a card you haven't unlocked moves the slider to the holding that unlocks it
+function pickCard(c) {
+  if (c > tierOf(S.amt)) { S.amt = TIER_MIN[c]; slider.value = AMOUNTS.indexOf(S.amt); amtNum.value = fmt(S.amt); S.auto = true; render(); }
+  else { S.card = c; S.auto = c === tierOf(S.amt); render(false); }
+}
+$$(".seg button").forEach((b) => b.addEventListener("click", () => pickCard(+b.dataset.card)));
 // charge since the page opened, at the rate above: shows that charge grows by the minute
 let rate = 0; const opened = performance.now();
 setInterval(() => {
@@ -80,132 +102,39 @@ function ticker(to) {
 }
 ["#aVol", "#aFee", "#aGpu", "#aLocked"].forEach((s) => $(s).addEventListener("input", () => render()));
 
-/* ---------------- memory map ---------------- */
-const BLOCKS = 512, COLS = 32, ROWS = 16;
-const map = (() => {
-  const cv = $("#map"), ctx = cv.getContext("2d"), tip = $("#mapTip");
-  const r = rng(7);
-  // example locks: a long tail, like a real holder list
-  const wallets = Array.from({ length: 22 }, (_, i) => ({ id: fakeAddr(r), w: Math.pow(r(), 2.2) * 10 + .25, tone: i % 4 }));
-  const tones = ["#CFCDC4", "#BEBCB2", "#DAD8D0", "#C6C4BA"]; // everyone else in stone; green is only ever you
-  const order = []; // serpentine fill order
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) order.push(y * COLS + (y % 2 ? COLS - 1 - x : x));
-  let owner = new Array(BLOCKS).fill(-2); // -2 empty, -1 you, else wallet index
-  const flip = new Float32Array(BLOCKS).fill(-1e9);
-  const born = new Float32Array(BLOCKS);
-  const pulse = new Float32Array(BLOCKS).fill(-1e9);
-  let share = 0, hover = -3, W = 0, H = 0, dpr = 1, t0 = performance.now(), visible = true, raf = 0, live = false;
-
-  function assign(s) {
-    const next = new Array(BLOCKS);
-    const mine = s > 0 ? Math.max(1, Math.round(s * BLOCKS)) : 0;
-    const tot = wallets.reduce((a, w) => a + w.w, 0);
-    let k = 0;
-    for (; k < mine && k < BLOCKS; k++) next[order[k]] = -1;
-    const rest = BLOCKS - k; let acc = 0;
-    wallets.forEach((w, i) => {
-      acc += w.w; const end = Math.round((acc / tot) * rest) + mine;
-      for (; k < end && k < BLOCKS; k++) next[order[k]] = i;
-    });
-    for (; k < BLOCKS; k++) next[order[k]] = wallets.length - 1;
-    const now = performance.now();
-    next.forEach((o, i) => { if (owner[i] !== o && owner[i] !== -2) flip[i] = now + (order.indexOf(i) % 40) * 6; });
-    owner = next;
-  }
-  function size() {
-    dpr = Math.min(2, devicePixelRatio || 1);
-    const b = cv.getBoundingClientRect(); W = b.width; H = b.height;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  }
-  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
-  function draw(now) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const cw = W / COLS, ch = H / ROWS, g = Math.max(1.5, cw * .13), rad = Math.max(1.5, cw * .2);
-    const hoverOwner = hover >= 0 ? owner[hover] : -3;
-    for (let i = 0; i < BLOCKS; i++) {
-      const x = (i % COLS) * cw, y = Math.floor(i / COLS) * ch;
-      const appear = Math.min(1, Math.max(0, (now - born[i]) / 380));
-      const e = 1 - Math.pow(1 - appear, 3);
-      ctx.fillStyle = "#ECEBE6"; rr(x + g / 2, y + g / 2, cw - g, ch - g, rad); ctx.fill();
-      if (e <= 0) continue;
-      const o = owner[i];
-      let k = Math.min(1, Math.max(0, (now - flip[i]) / 320)); k = k < 0 ? 0 : k;
-      const s = e * (flip[i] > now - 320 ? .55 + .45 * (1 - Math.pow(1 - k, 3)) : 1);
-      const p = Math.max(0, 1 - (now - pulse[i]) / 900);
-      const sc = s * (1 - p * .35);
-      const w = (cw - g) * sc, h = (ch - g) * sc;
-      ctx.globalAlpha = hoverOwner !== -3 && o !== hoverOwner ? .35 : 1;
-      ctx.fillStyle = o === -1 ? GREEN : tones[wallets[o].tone];
-      rr(x + cw / 2 - w / 2, y + ch / 2 - h / 2, w, h, rad * sc); ctx.fill();
-      if (o === -1 && cw > 12) { ctx.fillStyle = PAPER; ctx.globalAlpha *= .9; const d = Math.max(1.5, cw * .09); rr(x + cw / 2 - d, y + ch / 2 - d, d * 2, d * 2, d); ctx.fill(); }
-      ctx.globalAlpha = 1;
-    }
-  }
-  function loop(now) {
-    raf = 0; draw(now);
-    if (visible && !reduce) raf = requestAnimationFrame(loop);
-  }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
-  // entrance: blocks land in fill order, once
-  function intro() {
-    const now = performance.now();
-    order.forEach((cell, k) => (born[cell] = reduce ? 0 : now + 200 + k * 2.4));
-    kick();
-  }
-  // something is always running on the rig: blocks pulse now and then
-  setInterval(() => { if (!visible || reduce) return; const i = Math.floor(Math.random() * BLOCKS); pulse[i] = performance.now(); }, 420);
-  cv.addEventListener("pointermove", (e) => {
-    const b = cv.getBoundingClientRect(), x = Math.floor(((e.clientX - b.left) / b.width) * COLS), y = Math.floor(((e.clientY - b.top) / b.height) * ROWS);
-    const i = y * COLS + x; if (i < 0 || i >= BLOCKS) return;
-    hover = i; const o = owner[i];
-    const n = owner.filter((v) => v === o).length;
-    tip.textContent = o === -1 ? `Your charge · ${n} block${n === 1 ? "" : "s"} today` : `${live ? "Holder" : "Example holder"} ${wallets[o].id} · ${n} blocks`;
-    tip.hidden = false; tip.style.left = `${((x + .5) / COLS) * 100}%`; tip.style.top = `${(y / ROWS) * 100}%`;
-    kick();
-  });
-  cv.addEventListener("pointerleave", () => { hover = -3; tip.hidden = true; kick(); });
-  new ResizeObserver(() => { size(); kick(); }).observe(cv);
-  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) kick(); }).observe(cv);
-  size();
-  // a pinned label at the end of your run, so the idea reads without hovering
-  const tag = $("#youTag");
-  function placeTag() {
-    const mine = owner.filter((v) => v === -1).length;
-    if (!mine) { tag.hidden = true; return; }
-    const last = order[mine - 1], x = last % COLS, y = Math.floor(last / COLS);
-    tag.hidden = false;
-    tag.innerHTML = `<b>You</b> ${mine} block${mine === 1 ? "" : "s"}`;
-    tag.style.left = `${((x + .5) / COLS) * 100}%`; tag.style.top = `${((y + 1) / ROWS) * 100}%`;
-    tag.classList.toggle("flip", x > COLS - 6);
-  }
-  return {
-    setShare(s) { share = s; assign(s); kick(); placeTag(); },
-    // real holders from the engine replace the Example once the coin is live
-    setHolders(list) {
-      if (!list.length) return;
-      live = true;
-      wallets.length = 0;
-      list.forEach((h, i) => wallets.push({ id: `${h.wallet.slice(0, 4)}…${h.wallet.slice(-4)}`, w: h.amount, tone: i % 4 }));
-      assign(share); kick(); placeTag();
-    },
-    intro,
-  };
+/* ---------------- the card on the bench ---------------- */
+let rig = null, rigWant = [1, 0];
+function rigShow(card, fill) { rigWant = [card, fill]; if (rig) { rig.setTier(card); rig.setFill(fill); } }
+// the 3D card sits in the space the overlays leave free
+function rigBand() {
+  if (!rig) return;
+  const cv = $("#card3d").getBoundingClientRect();
+  if (innerWidth <= 900) { rig.setBand({ x: 8, y: 10, w: cv.width - 16, h: cv.height - 16 }); return; }
+  const hold = $(".st-hold").getBoundingClientRect(), chat = $("#stChat"), head = $(".st-head").getBoundingClientRect(), leg = $("#blockSize").getBoundingClientRect();
+  const left = hold.right - cv.left + 12;
+  const right = chat.offsetParent ? chat.getBoundingClientRect().left - cv.left - 12 : cv.width - 24;
+  const top = head.bottom - cv.top + 6, bottom = leg.top - cv.top - 4;
+  rig.setBand({ x: left, y: top, w: Math.max(200, right - left), h: Math.max(160, bottom - top) });
+}
+(async () => {
+  try {
+    const { createRig } = await import("./rig3d.js?v=9");
+    rig = await createRig($("#card3d"));
+    rig.setTier(rigWant[0]); rig.setFill(rigWant[1]);
+    rigBand();
+    new ResizeObserver(rigBand).observe($("#console"));
+  } catch (e) { $("#console").classList.add("no-gl"); }
 })();
 render();
-map.intro();
 
 /* ---------------- your machine: the workspace (Example) ---------------- */
-const CARDS = [["Mid-range", "24 GB"], ["Workstation", "48 GB"], ["Datacenter", "80 GB"]];
-const MODELS = ["Qwen 2.5 14B", "Qwen 2.5 32B", "Qwen 2.5 72B"];
 function syncModel() {
+  const wc = document.getElementById("wsCard"); if (wc) wc.textContent = `${CARDS[S.card][0]} · ${CARDS[S.card][1]}`;
   $$(".ws-models li").forEach((li) => li.classList.toggle("on", +li.dataset.m === S.card));
   $("#wsModel").textContent = MODELS[S.card];
 }
 $$(".tpl button").forEach((b) => b.addEventListener("click", () => $$(".tpl button").forEach((x) => x.setAttribute("aria-checked", x === b))));
-$$(".cards-pick button").forEach((b) => b.addEventListener("click", () => {
-  S.card = +b.dataset.gpu; render(false); syncModel();
-}));
-$$(".seg button").forEach((b) => b.addEventListener("click", syncModel));
+$$(".cards-pick button").forEach((b) => b.addEventListener("click", () => pickCard(+b.dataset.gpu)));
 const ws = (() => {
   const thread = $("#wsThread"), input = $("#wsInput");
   let run = 0, visible = false, paused = false, ended = false;
@@ -236,9 +165,9 @@ const ws = (() => {
     const my = ++run; ended = false; setPP(); thread.innerHTML = ""; input.innerHTML = '<span class="ph">Ask your machine anything…</span>';
     // 1. the machine boots
     const boot = add('<p class="mono ws-sys">Starting your machine</p><ul class="trace"></ul>', "ws-msg sys");
-    const bl = boot.querySelector(".trace");
-    await step(bl, "Card reserved", `${CARDS[S.card][0]} · ${CARDS[S.card][1]}`, my, 700); if (my !== run) return;
-    await step(bl, "Model loaded", MODELS[S.card], my, 900); if (my !== run) return;
+    const bl = boot.querySelector(".trace"), c = S.card;
+    await step(bl, "Card reserved", `${CARDS[c][0]} · ${CARDS[c][1]}`, my, 700); if (my !== run) return;
+    await step(bl, "Model loaded", MODELS[c], my, 900); if (my !== run) return;
     await step(bl, "Workspace ready", "only you can open it", my, 600); if (my !== run) return;
     await wait(700); if (my !== run) return;
     // 2. you ask
@@ -272,6 +201,31 @@ const ws = (() => {
   }
   new IntersectionObserver(([e]) => { const was = visible; visible = e.isIntersecting; if (visible && !was) play(); else if (!visible) run++; }, { threshold: .25 }).observe($("#ws"));
   return { restart() { if (visible) play(); } };
+})();
+
+/* ---------------- hero chat: the model on your card (Example) ---------------- */
+(() => {
+  const body = $("#scBody"); if (!body) return;
+  let run = 0, visible = false;
+  const sleep = (ms) => new Promise((res) => setTimeout(res, reduce ? 0 : ms));
+  const add = (html, cls) => { const d = document.createElement("div"); d.className = `sc-msg ${cls}`; d.innerHTML = html; body.appendChild(d); requestAnimationFrame(() => d.classList.add("in")); while (body.children.length > 4) body.firstChild.remove(); return d; };
+  async function play() {
+    const my = ++run; body.innerHTML = "";
+    await sleep(500); if (my !== run) return;
+    add('<span class="sc-file">whitepaper.pdf · 14 pages</span><br>Does the token math in this add up?', "sc-you");
+    await sleep(700); if (my !== run) return;
+    const ai = add('<ul class="sc-steps"></ul>', "sc-ai");
+    const steps = ai.querySelector(".sc-steps");
+    for (const [label, note, ms] of [["Read whitepaper.pdf", "14 pages", 900], ["Ran Python on the card", "0.6 s", 1200]]) {
+      const li = document.createElement("li"); li.innerHTML = `<i></i>${label}<small>${note}</small>`; steps.appendChild(li);
+      await sleep(ms); if (my !== run) return; li.classList.add("done");
+    }
+    const p = document.createElement("p"); ai.appendChild(p);
+    const words = "Supply and vesting add up to 100%. One thing doesn't: the team share is <b>12%</b> in the table and <b>15%</b> in the text.".split(" ");
+    for (let i = 1; i <= words.length; i++) { if (my !== run) return; p.innerHTML = words.slice(0, i).join(" "); await sleep(55); }
+    await sleep(7000); if (my === run && visible) play();
+  }
+  new IntersectionObserver(([e]) => { const was = visible; visible = e.isIntersecting; if (visible && !was) play(); else if (!visible) run++; }, { threshold: .3 }).observe($("#stChat"));
 })();
 
 /* ---------------- crews (Example) ---------------- */
@@ -406,11 +360,14 @@ async function loadLive() {
   try {
     const [st, lg] = await Promise.all([fetch(API + "/api/stats").then((r) => r.json()), fetch(API + "/api/log").then((r) => r.json())]);
     if (st.live && st.top?.length) {
-      map.setHolders(st.top);
       const chip = $("#hold .ex-chip"); if (chip) { chip.textContent = "Live"; chip.classList.add("live"); }
       if (st.held > 0) { $("#aLocked").value = fmt(Math.min(100, (st.held / SUPPLY) * 100), 1); render(); }
     }
     const t = lg.totals || {};
+    if (st.live) {
+      $("#pulse").classList.add("on");
+      $("#pulseT").innerHTML = `<b>${fmt(t.running || 0)}</b> ${t.running === 1 ? "card" : "cards"} running now · <b>${fmt(t.gpuH || 0, 1)}</b> GPU-hours served · <b>${fmt(t.sessions || 0)}</b> sessions`;
+    }
     $("#tSess").textContent = fmt(t.sessions || 0);
     $("#tGpu").textContent = fmt(t.gpuH || 0, 1);
     $("#tPaid").textContent = `$${fmt(t.paidUsd || 0, 2)}`;
