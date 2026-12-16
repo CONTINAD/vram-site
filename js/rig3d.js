@@ -19,7 +19,8 @@ export async function createRig(cv, { bg = STAGE, bench: benchCol = 0x131411, st
     Promise.all([document.fonts.load('800 80px "Unbounded"'), document.fonts.load('500 20px "Geist Mono"')]).catch(() => {}),
     new Promise((r) => setTimeout(r, 1200)),
   ]);
-  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
+  const clear = bg === null; // transparent stills for the light sections
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: clear, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -28,8 +29,7 @@ export async function createRig(cv, { bg = STAGE, bench: benchCol = 0x131411, st
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(bg);
-  scene.fog = new THREE.Fog(bg, 16, 34);
+  if (!clear) { scene.background = new THREE.Color(bg); scene.fog = new THREE.Fog(bg, 16, 34); }
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.6;
@@ -50,7 +50,7 @@ export async function createRig(cv, { bg = STAGE, bench: benchCol = 0x131411, st
   scene.add(pool, pool.target);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x20211d, 0.18));
 
-  const bench = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: benchCol, roughness: 0.95, metalness: 0 }));
+  const bench = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), clear ? new THREE.ShadowMaterial({ opacity: 0.2 }) : new THREE.MeshStandardMaterial({ color: benchCol, roughness: 0.95, metalness: 0 }));
   bench.rotation.x = -Math.PI / 2; bench.receiveShadow = true; scene.add(bench);
 
   // shared materials
@@ -335,7 +335,7 @@ export async function createRig(cv, { bg = STAGE, bench: benchCol = 0x131411, st
     holder.rotation.y = (reduce ? (still ? -.12 : 0) : Math.sin(t * .22) * .07) + px * .16;
     holder.rotation.x = py * .05;
     dist += (distTarget - dist) * Math.min(1, dt * 4);
-    scene.fog.near = dist + 2; scene.fog.far = dist + 26;
+    if (scene.fog) { scene.fog.near = dist + 2; scene.fog.far = dist + 26; }
     applyView();
     renderer.render(scene, cam);
     if (visible && !reduce) raf = requestAnimationFrame(frame);

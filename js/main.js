@@ -12,9 +12,6 @@ let tt;
 const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 2800); };
 
 // seeded random so the Example looks the same on every visit
-function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-const fakeAddr = (r) => Array.from({ length: 4 }, () => B58[Math.floor(r() * 58)]).join("") + "…" + Array.from({ length: 4 }, () => B58[Math.floor(r() * 58)]).join("");
 
 /* ---------------- calculator ---------------- */
 const AMOUNTS = [0, 10e3, 25e3, 50e3, 100e3, 250e3, 500e3, 750e3, 1e6, 1.5e6, 2e6, 2.5e6, 3e6, 4e6, 5e6, 6e6, 7.5e6, 10e6, 12.5e6, 15e6, 20e6, 25e6, 30e6, 40e6, 50e6];
@@ -24,7 +21,8 @@ const CARD_NAME = ["Mid-range", "Workstation", "Datacenter", "Cluster"];
 const CARD_GB = ["24 GB", "48 GB", "80 GB", "2×80 GB"];
 const TIER_MIN = [100e3, 1e6, 5e6, 20e6];
 const CARDS = [["Mid-range", "24 GB"], ["Workstation", "48 GB"], ["Datacenter", "80 GB"], ["Cluster", "2×80 GB"]];
-const MODELS = ["gpt-oss 20B", "Qwen3 32B", "gpt-oss 120B", "Qwen3 235B"];
+const MODELS = ["Qwen3.8 27B", "Qwen4 35B", "gpt-oss 120B", "Nemotron 3.5 Super"];
+const WEIGHT = [1, 1.1, 1.25, 1.5], KEEP = [7, 10, 14, 30]; // per level, as in the engine
 const CHIPS = [12, 24, 6, 12]; // memory chips drawn on each card in the hero
 const GPU_CLASS = ["RTX A5000 class · GDDR6", "A40 class · GDDR6", "A100 / H100 class · HBM", "2 × A100 / H100 · HBM"]; // the biggest model each card runs // matches the engine's TIER_MINS default
 const tierOf = (a) => TIER_MIN.reduce((t, m, i) => (a >= m ? i : t), -1);
@@ -36,7 +34,7 @@ function calc() {
   const vol = num($("#aVol")), fee = num($("#aFee")) / 100, price = Math.max(.01, num($("#aGpu"))), held = Math.min(100, num($("#aLocked"))) / 100;
   const pool = (vol * fee) / price;
   const others = SUPPLY * held;
-  const you = S.amt >= MIN_HOLD ? S.amt : 0;
+  const you = S.amt >= MIN_HOLD ? S.amt * WEIGHT[Math.max(0, tierOf(S.amt))] : 0;
   const share = you > 0 ? you / (others + you) : 0;
   return { pool, share, hours: pool * share };
 }
@@ -50,7 +48,7 @@ function render(fromMap = true) {
   if (S.auto || S.card > tier) S.card = Math.max(0, tier);
   const f = CARD_FACTOR[S.card], onCard = r.hours / f;
   ticker(onCard);
-  $("#outSub").textContent = r.hours <= 0 ? `Hold at least ${fmt(MIN_HOLD)} to charge` : onCard >= 24 ? "The whole card, all day. The rest keeps 7 days" : `${fmt(onCard / 24, 2)} h for every hour you hold`;
+  $("#outSub").textContent = r.hours <= 0 ? `Hold at least ${fmt(MIN_HOLD)} to charge` : onCard >= 24 ? `The whole card, all day. The rest keeps ${KEEP[Math.max(0, tier)]} days` : `${fmt(onCard / 24, 2)} h for every hour you hold`;
   $("#amtHint").textContent = `${fmt((S.amt / SUPPLY) * 100, 2)}% of supply`;
   const next = TIER_MIN[tier + 1];
   $("#cardHint").textContent = tier < 0 ? `Hold ${short(MIN_HOLD)} to unlock the first card` : next ? `${CARD_NAME[S.card]} · ${short(next - S.amt)} more unlocks ${CARD_GB[tier + 1]}` : `${CARD_NAME[S.card]} · every card unlocked`;
@@ -67,6 +65,7 @@ function render(fromMap = true) {
   $$(".cards-pick button").forEach((x) => x.setAttribute("aria-checked", +x.dataset.gpu === S.card));
   syncModel();
   rigShow(S.card, onCard / 24);
+  $$(".lv").forEach((x) => x.classList.toggle("on", +x.dataset.lv === Math.max(0, tier)));
 }
 slider.addEventListener("input", () => { S.amt = AMOUNTS[+slider.value]; amtNum.value = fmt(S.amt); render(); });
 amtNum.addEventListener("input", () => {
@@ -126,6 +125,31 @@ function rigBand() {
   } catch (e) { $("#console").classList.add("no-gl"); }
 })();
 render();
+
+/* ---------------- section headings rise word by word, once ---------------- */
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const hs = $$("main section:not(.hero) h2");
+  hs.forEach((h) => {
+    let i = 0;
+    const walk = (n) => [...n.childNodes].forEach((c) => {
+      if (c.nodeType === 3) {
+        const f = document.createDocumentFragment();
+        c.textContent.split(/(\s+)/).forEach((t) => {
+          if (!t) return;
+          if (/^\s+$/.test(t)) { f.append(t); return; }
+          const w = document.createElement("span"); w.className = "w";
+          const s = document.createElement("span"); s.textContent = t; s.style.setProperty("--i", i++);
+          w.append(s); f.append(w);
+        });
+        c.replaceWith(f);
+      } else if (c.nodeType === 1) walk(c);
+    });
+    walk(h); h.classList.add("split");
+  });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
+  hs.forEach((h) => io.observe(h));
+})();
 
 /* ---------------- your machine: the workspace (Example) ---------------- */
 function syncModel() {
@@ -228,38 +252,47 @@ const ws = (() => {
   new IntersectionObserver(([e]) => { const was = visible; visible = e.isIntersecting; if (visible && !was) play(); else if (!visible) run++; }, { threshold: .3 }).observe($("#stChat"));
 })();
 
-/* ---------------- crews (Example) ---------------- */
-(() => {
-  const r = rng(41);
-  const crew = [23.6, 31.2, 12, 18.4, 10.8].map((h) => ({ h, id: fakeAddr(r), px: Array.from({ length: 4 }, () => ["#0E0F0C", GREEN, "#8ED3A9", "#D9D8D2"][Math.floor(r() * 4)]) }));
-  const total = 96;
-  $("#members").innerHTML = crew.map((m) => `<li><span class="av">${m.px.map((c) => `<i style="background:${c}"></i>`).join("")}</span><span>${m.id}<div class="mb"><i style="width:0"></i></div></span><small>${fmt(m.h, 1)} h</small></li>`).join("");
-  $("#jobGpus").innerHTML = "<i></i>".repeat(8);
-  const bars = $$("#members .mb i"), gpus = $$("#jobGpus i");
-  let running = false, visible = false;
-  const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-  async function cycle() {
-    if (running) return; running = true;
-    while (visible) {
-      let have = 0;
-      bars.forEach((b) => (b.style.width = "0"));
-      gpus.forEach((g) => g.classList.remove("on"));
-      $("#jobFill").style.width = "0"; $("#jobHave").textContent = "0"; $("#jobState").textContent = "Pooling…";
-      await wait(700);
-      for (let i = 0; i < crew.length && visible; i++) {
-        bars[i].style.width = "100%"; have += crew[i].h;
-        $("#jobFill").style.width = `${(have / total) * 100}%`;
-        $("#jobHave").textContent = fmt(have, 1);
-        gpus.forEach((g, k) => g.classList.toggle("on", k < Math.round((have / total) * 8)));
-        await wait(reduce ? 0 : 750);
+/* ---------------- buy & burn: the supply as chips, burned ones go hollow ---------------- */
+const BURN = { burned: 0, supply: SUPPLY };
+const drawSupply = (() => {
+  const cv = $("#bnMap"), ctx = cv.getContext("2d");
+  let COLS = 50, ROWS = 20; const N = 1000; // 1,000 chips, 1M $VRAM each
+  const shade = Array.from({ length: N }, (_, i) => ["#2A2C26", "#30322B", "#26281F", "#2D2F28"][Math.floor(Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 4)]);
+  let W = 0, H = 0, dpr = 1, visible = false, raf = 0, t0 = 0;
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; [COLS, ROWS] = W / H > 2 ? [50, 20] : [40, 25]; draw(performance.now()); };
+  function draw(now) {
+    if (!W) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const cw = W / COLS, ch = H / ROWS, g = Math.max(1.5, cw * .2), r = cw * .18;
+    const gone = Math.min(N, (BURN.burned / BURN.supply) * N), full = Math.floor(gone);
+    const k = reduce ? 1 : Math.min(1, (now - t0) / 1400); // burned chips fade out when the number lands
+    for (let i = 0; i < N; i++) {
+      const x = (i % COLS) * cw + g / 2, y = Math.floor(i / COLS) * ch + g / 2, w = cw - g, h = ch - g;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+      const burnt = i < full || (i === full && gone - full > .02);
+      if (!burnt) {
+        ctx.fillStyle = shade[i]; ctx.fill();
+        ctx.fillStyle = "rgba(243,242,238,.05)"; ctx.fillRect(x + r * .6, y + 1, w - r * 1.2, Math.max(1, h * .14)); // a lit top edge, like the chips on the card
+        if (!reduce) { const d = ((i % COLS) / COLS + Math.floor(i / COLS) / ROWS * .5) - ((now / 7000) % 1.6) + .2; const l = Math.max(0, 1 - Math.abs(d) * 9); if (l > 0) { ctx.fillStyle = `rgba(243,242,238,${l * .1})`; ctx.fill(); } }
+        continue;
       }
-      $("#jobState").textContent = "Running · 8 cards";
-      await wait(4200);
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = shade[i]; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = GREEN; ctx.lineWidth = 1.2; ctx.stroke();
     }
-    running = false;
   }
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) cycle(); }, { threshold: .35 }).observe($("#crewStage"));
+  function loop(now) { raf = 0; draw(now); if (visible && !reduce) raf = requestAnimationFrame(loop); }
+  new ResizeObserver(size).observe(cv);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop); }).observe(cv);
+  return () => { t0 = performance.now(); if (visible && !raf) raf = requestAnimationFrame(loop); };
 })();
+// odometer: each digit is a column of 0-9 that rolls to its value
+function odo(el, text) {
+  if (el.dataset.v === text) return; el.dataset.v = text;
+  el.innerHTML = [...text].map((c) => /\d/.test(c) ? `<span class="od"><span class="od-s">${"0123456789".split("").map((d) => `<span>${d}</span>`).join("")}</span></span>` : `<span>${c}</span>`).join("");
+  const cols = $$(".od-s", el), digits = text.replace(/\D/g, "");
+  requestAnimationFrame(() => requestAnimationFrame(() => cols.forEach((c, i) => (c.style.transform = `translateY(-${+digits[i] * 10}%)`))));
+}
+odo($("#bnBig"), "0");
 
 /* ---------------- the board: traces between the chips ---------------- */
 (() => {
@@ -348,7 +381,7 @@ const nav = $("#nav");
 addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
 const links = $$(".nav-links a");
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#${e.target.id}`)); }), { rootMargin: "-45% 0px -50% 0px" });
-["hold", "rig", "crews", "fees", "log", "datasheet"].forEach((id) => io.observe(document.getElementById(id)));
+["hold", "rig", "levels", "burn", "fees", "log", "datasheet"].forEach((id) => io.observe(document.getElementById(id)));
 
 // Connect opens the app, where sign-in happens (a signed message, never a transaction).
 $("#connect").addEventListener("click", () => { location.href = "app.html"; });
@@ -372,14 +405,35 @@ async function loadLive() {
     $("#tGpu").textContent = fmt(t.gpuH || 0, 1);
     $("#tPaid").textContent = `$${fmt(t.paidUsd || 0, 2)}`;
     $("#tClaims").textContent = fmt(t.claims || 0);
-    if (lg.sessions?.length) {
+    $("#tBuys").textContent = fmt(t.topups || 0);
+    $("#tBurns").textContent = fmt(t.burns || 0);
+    // buy & burn
+    const b = st.burn || {};
+    if (st.supply > 0) { BURN.supply = st.supply + (b.burnedTokens || 0); $("#bnSup").textContent = fmt(st.supply); }
+    if (b.burnedTokens > 0) {
+      BURN.burned = b.burnedTokens;
+      odo($("#bnBig"), b.burnedTokens >= 1e9 ? `${fmt(b.burnedTokens / 1e9, 2)}B` : b.burnedTokens >= 1e6 ? `${fmt(b.burnedTokens / 1e6, 2)}M` : fmt(b.burnedTokens));
+      $("#bnSub").textContent = `${fmt(b.burns)} ${b.burns === 1 ? "burn" : "burns"} so far, ${fmt((b.burnedTokens / BURN.supply) * 100, 3)}% of supply gone for good.${b.owedSol > 0 ? ` ${fmt(b.owedSol, 3)} SOL waiting for the next one.` : ""}`;
+      drawSupply();
+    } else if (b.owedSol > 0) $("#bnSub").textContent = `Nothing burned yet. ${fmt(b.owedSol, 3)} SOL is set aside for the first burn.`;
+    $("#bnSol").textContent = fmt(b.burnedSol || 0, 2);
+    $("#bnHours").textContent = fmt(b.boughtHours || 0);
+    $("#bnBuys").textContent = fmt(b.topups || 0);
+    const usd = st.topups?.usdPerHour, disc = (st.perks || []).map((x) => x.discount || 0);
+    if (usd?.length) $$("#bnPrice li:not(.h)").forEach((li, i) => (li.lastElementChild.textContent = `$${fmt(usd[i] * (1 - (i ? disc[i] || 0 : 0)), 2)}/h`));
+    const sig = (x) => (x ? `${x.slice(0, 4)}…${x.slice(-4)}` : "-");
+    const rows = [
+      ...(lg.sessions || []).map((s) => ({ at: s.at, cells: [s.wallet, s.card, { workspace: "Your AI", jupyter: "Jupyter", ssh: "SSH" }[s.tool] || s.tool, s.running ? "running" : fmt(s.minutes), `$${fmt(s.cost, 2)}`, s.machineId || "-"] })),
+      ...(lg.topups || []).map((u) => ({ at: u.at, tx: u.sig, cells: [u.wallet, u.card, `Bought ${fmt(u.hours)} h`, fmt(u.hours * 60), `${fmt(u.sol, 4)} SOL`, sig(u.sig)] })),
+      ...(lg.burns || []).map((x) => ({ at: x.at, tx: x.burn_sig || x.buy_sig, cells: ["Treasury", "-", x.burn_sig ? `Burned ${fmt(x.tokens)} $VRAM` : "Bought back, burning", "-", `${fmt(x.sol, 4)} SOL`, sig(x.burn_sig || x.buy_sig)] })),
+    ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30);
+    if (rows.length) {
       $("#logEmpty")?.remove();
       $$(".log .tr.row").forEach((r) => r.remove());
       const table = $(".log .table");
-      lg.sessions.slice(0, 25).forEach((s) => {
+      rows.forEach((r) => {
         const d = document.createElement("div"); d.className = "tr row"; d.setAttribute("role", "row");
-        d.innerHTML = [ago(s.at), s.wallet, s.card, { workspace: "Your AI", jupyter: "Jupyter", ssh: "SSH" }[s.tool] || s.tool,
-          s.running ? "running" : fmt(s.minutes), `$${fmt(s.cost, 2)}`, s.machineId || "-"].map((v) => `<span role="cell">${escH(v)}</span>`).join("");
+        d.innerHTML = [ago(r.at), ...r.cells].map((v, i) => i === 6 && r.tx && !/^mock/.test(r.tx) ? `<span role="cell"><a href="https://solscan.io/tx/${encodeURIComponent(r.tx)}" target="_blank" rel="noopener">${escH(v)}</a></span>` : `<span role="cell">${escH(v)}</span>`).join("");
         table.appendChild(d);
       });
     }

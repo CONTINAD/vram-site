@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Your machine · $VRAM</title>
-<meta name="description" content="Sign in with your wallet, see your charge, and start your own private AI on a real GPU.">
+<meta name="description" content="Sign in with your wallet, see your charge, and start an AI of your own on a real GPU.">
 <meta name="theme-color" content="#F3F2EE">
 <meta property="og:title" content="$VRAM · your own AI on real GPUs">
 <meta property="og:image" content="https://continad.github.io/vram-site/art/share.png">
@@ -13,15 +13,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..800&family=Onest:wght@400..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site-app.css?v=8">
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/site.css?v=19">
+<link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body class="app">
 <header class="nav scrolled" id="nav">
   <div class="wrap nav-in">
     <a class="brand" href="./" aria-label="VRAM home"><img src="art/mark.svg" alt="" width="30" height="30"><span>VRAM</span></a>
     <nav class="nav-links mono" aria-label="Site">
-      <a href="./#hold"><i>01</i>Hold</a><a href="./#rig"><i>02</i>Your AI</a><a href="./#log"><i>05</i>Rig log</a><a href="./#datasheet"><i>06</i>Datasheet</a>
+      <a href="./#hold"><i>01</i>Hold</a><a href="./#rig"><i>02</i>Your AI</a><a href="./#levels"><i>03</i>Levels</a><a href="./#burn"><i>04</i>Buy &amp; burn</a><a href="./#log"><i>06</i>Rig log</a>
     </nav>
     <div class="nav-r">
       <span class="ca mono" id="navCa"><i class="dot"></i>Launching on pump.fun</span>
@@ -36,18 +36,43 @@
     <div class="gate-copy">
       <p class="tag mono"><span class="pill">APP</span>Your machine</p>
       <h1 id="gateH"><span class="ln">Your card.</span><span class="ln">Your AI.</span></h1>
-      <p class="lede">Connect the wallet that holds <b>$VRAM</b>. You'll see your charge, and start a private AI on a real GPU with it.</p>
+      <p class="lede">Hold <b>$VRAM</b> and you get a real GPU with your own AI on it. The more you hold, the bigger the card and the smarter the model.</p>
       <ul class="gate-points mono">
-        <li><i></i>Signs a message. Never a transaction.</li>
         <li><i></i>Your tokens never leave your wallet.</li>
-        <li><i></i>Chats and files are encrypted under your wallet.</li>
+        <li><i></i>Connecting signs a message. Never a transaction.</li>
+        <li><i></i>Stay signed in on this device for 30 days.</li>
+        <li><i></i>No wallet? Try the demo card first.</li>
       </ul>
     </div>
-    <div class="gate-card">
-      <canvas id="gateMap" aria-hidden="true"></canvas>
-      <div class="gate-act">
-        <button class="btn ink" type="button" id="signIn">Connect wallet</button>
-        <p class="mono gate-note" id="gateNote">Phantom, Solflare and Backpack work.</p>
+    <div class="gate-card" id="gateCard">
+      <div class="gate-way" id="wayMain">
+        <canvas id="gateMap" aria-hidden="true"></canvas>
+        <div class="gate-act">
+          <button class="btn ink" type="button" id="signIn">Connect wallet</button>
+          <div class="ways">
+            <button type="button" class="way" id="wayProve"><b>Prove it without connecting</b><small class="mono">Send a tiny transfer from any wallet app</small><span aria-hidden="true">&rarr;</span></button>
+            <button type="button" class="way" id="wayGuest"><b>Try it without a wallet</b><small class="mono" id="guestSub">The shared demo card, no sign-up</small><span aria-hidden="true">&rarr;</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="gate-way prove" id="wayProof" hidden>
+        <button type="button" class="link back mono" id="proveBack">&larr; Back</button>
+        <h2 class="pv-h">Prove it's your wallet, no connecting.</h2>
+        <p class="pv-p">Paste the address that holds $VRAM. We show what it unlocks, then you send one exact tiny amount of SOL from it. Any wallet app, phone or hardware wallet can do that. The site never touches your wallet.</p>
+        <form class="pv-row" id="proveForm">
+          <input id="proveAddr" class="mono" placeholder="Paste a Solana address" spellcheck="false" autocomplete="off" aria-label="Wallet address">
+          <button class="btn ink sm" type="submit" id="proveLook">Check</button>
+        </form>
+        <div class="look" id="look" hidden></div>
+        <div class="code-box" id="codeBox" hidden>
+          <ol class="pv-steps mono">
+            <li><span>Send exactly</span><b class="amt" id="pvAmt">-</b><span>SOL</span><button type="button" class="btn line sm" id="pvCopyAmt">Copy</button></li>
+            <li><span>To</span><code id="pvTo">-</code><button type="button" class="btn line sm" id="pvCopyTo">Copy</button></li>
+            <li><span>From</span><code id="pvFrom">-</code></li>
+          </ol>
+          <div class="watch mono" id="pvWatch"><i class="spin"></i><span>Watching the chain for it</span><span class="pv-left" id="pvLeft">30:00</span></div>
+          <p class="mono pv-small">Less than 0.0001 SOL. It lands in the public treasury and pays for GPU time like every other fee. The code works once, for 30 minutes.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -55,17 +80,71 @@
   <!-- signed in -->
   <section class="dash wrap" id="dash" hidden aria-label="Your machine">
     <div class="pre mono" id="preLaunch" hidden><i class="dot"></i><span>Charging starts the minute the coin is live. Your wallet is signed in and ready.</span></div>
+    <div class="guest-bar" id="guestBar" hidden>
+      <div class="gb-l">
+        <span class="mono gb-k"><i class="dot" id="gbDot"></i><span id="gbState">Demo card</span></span>
+        <b class="gb-h">You're on the shared demo card.</b>
+        <span class="gb-p" id="gbP">Ask it anything. It runs Python to check its answers.</span>
+      </div>
+      <div class="gb-r">
+        <div class="gb-q mono"><b id="gbLeft">15</b><span>messages left today</span></div>
+        <a class="btn ink sm" href="./#hold">Get your own card</a>
+      </div>
+    </div>
 
     <div class="tiles">
       <div class="tile big-tile">
         <span class="mono t-l">Your charge</span>
         <span class="t-big"><span id="chH">0</span><small id="chUnit">hours on a 24 GB card</small></span>
         <div class="meter" id="meter" aria-hidden="true"></div>
-        <span class="mono t-s" id="chExp">Charge keeps 7 days.</span>
+        <span class="mono t-s" id="chExp">Charge keeps 7 days.</span><span class="mono t-s" id="chNext"></span>
       </div>
       <div class="tile"><span class="mono t-l">You hold</span><b class="t-num" id="held">0</b><span class="mono t-s" id="heldHint">$VRAM in this wallet</span></div>
+      <div class="tile tier-tile"><span class="mono t-l">Your card</span><b class="t-num" id="tierName">-</b><span class="mono t-s" id="tierHint">-</span><div class="tbar" aria-hidden="true"><i id="tierBar"></i></div></div>
       <div class="tile"><span class="mono t-l">This hour</span><b class="t-num" id="share">0%</b><span class="mono t-s">of the GPU pool is yours</span></div>
-      <div class="tile"><span class="mono t-l">Saved</span><b class="t-num" id="store">0 MB</b><span class="mono t-s">of 5 GB for chats and files</span></div>
+    </div>
+
+    <!-- perks of your level -->
+    <div class="perks-row mono" id="perksRow" aria-label="What your holding gets you"></div>
+
+    <!-- your workspace, saved between machines -->
+    <div class="resume" id="resume" hidden>
+      <div class="rs-l">
+        <span class="mono rs-k"><i class="dot"></i><span id="rsK">Saved</span></span>
+        <b class="rs-h" id="rsH">Your workspace is saved.</b>
+        <span class="rs-p" id="rsP"></span>
+      </div>
+      <div class="rs-r">
+        <button class="btn line sm" type="button" id="rsDl">Download it</button>
+        <button class="btn ink" type="button" id="rsGo">Pick up where you left off</button>
+      </div>
+    </div>
+
+    <!-- buy time with SOL -->
+    <div class="buy" id="buy">
+      <div class="by-l">
+        <p class="mono lx-l">Buy time <span class="lx-sub">anyone can · holders pay less</span></p>
+        <h3 class="by-h">Ran out? <span>Buy the hours.</span></h3>
+        <p class="by-p">Paid in SOL, straight from your wallet. Half pays for the card. The other half buys $VRAM on the market and burns it, on chain, in public.</p>
+        <div class="by-split" aria-hidden="true"><i></i><i></i></div>
+        <div class="by-leg mono"><span><i></i>Pays the card</span><span><i></i>Buys and burns $VRAM</span></div>
+      </div>
+      <div class="by-r">
+        <div class="by-cards" id="byCards" role="radiogroup" aria-label="Card"></div>
+        <div class="by-hours" id="byHours" role="radiogroup" aria-label="Hours">
+          <button type="button" role="radio" data-h="1">1 h</button><button type="button" role="radio" data-h="3" aria-checked="true">3 h</button><button type="button" role="radio" data-h="8">8 h</button><button type="button" role="radio" data-h="24">24 h</button>
+        </div>
+        <div class="by-price"><b id="byUsd">$0</b><span class="mono" id="bySol">-</span><small class="mono" id="byDisc"></small></div>
+        <button class="btn ink" type="button" id="byGo" disabled>Pay from my wallet</button>
+        <div class="by-pay" id="byPay" hidden>
+          <ol class="pv-steps mono">
+            <li><span>Send</span><b class="amt" id="byAmt">-</b><span>SOL</span><button type="button" class="btn line sm" id="byCopyAmt">Copy</button></li>
+            <li><span>To</span><code id="byTo">-</code><button type="button" class="btn line sm" id="byCopyTo">Copy</button></li>
+          </ol>
+          <div class="by-alt"><a class="btn line sm" id="byLink" href="#">Open in a wallet app</a><span class="mono">or send that exact amount from any wallet</span></div>
+          <div class="watch mono" id="byWatch"><i class="spin"></i><span id="byState">Watching the chain for it</span></div>
+        </div>
+      </div>
     </div>
 
     <!-- start a machine -->
@@ -78,10 +157,11 @@
           <button type="button" role="radio" aria-checked="false" data-tpl="ssh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M12 17h7"/></svg><b>SSH</b><small>A bare Linux box</small></button>
         </div>
         <ul class="tpl-info mono" id="tplInfo"></ul>
+        <div class="mpick" id="mpickWrap"><p class="mono lx-l">Model</p><div class="models" role="radiogroup" aria-label="Model" id="modelPick"></div></div>
         <label class="sshk" id="sshK" hidden><span class="mono">Your SSH public key</span><textarea id="sshKey" rows="3" placeholder="ssh-ed25519 AAAA… you@laptop" spellcheck="false"></textarea></label>
       </div>
       <div class="lc">
-        <p class="mono lx-l">Card</p>
+        <p class="mono lx-l">Card <span class="lx-sub">bigger cards unlock as you hold more</span></p>
         <div class="cards-pick" role="radiogroup" aria-label="GPU" id="cardPick"></div>
         <div class="lx-go">
           <span class="mono" id="startHint">&nbsp;</span>
@@ -125,7 +205,7 @@
         <ul class="ws-files" id="fileList"><li class="muted">Drop files in the chat</li></ul>
       </aside>
       <div class="ws-main">
-        <div class="ws-top mono"><span id="chatTitle">New chat</span><span class="ws-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private · on your card</span></div>
+        <div class="ws-top mono"><span id="chatTitle">New chat</span><span class="ws-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Only yours · on your card</span></div>
         <div class="ws-thread live" id="thread">
           <div class="ws-empty" id="empty">
             <img src="art/mark.svg" alt="" width="40" height="40">
@@ -150,11 +230,11 @@
         </form>
       </div>
     </div>
-    <p class="mono foot-note">Signed in as <span id="who">-</span> · <button type="button" class="link" id="signOut">Sign out</button></p>
+    <p class="mono foot-note">Signed in as <span id="who">-</span> · <span id="store">0 MB</span> of <span id="storeMax">5 GB</span> saved · <button type="button" class="link" id="signOut">Sign out</button></p>
   </section>
 </main>
 
 <div class="toast mono" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/app.js?v=4" type="module"></script>
+<script src="js/app.js?v=8" type="module"></script>
 </body>
 </html>
