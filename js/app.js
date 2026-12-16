@@ -140,7 +140,7 @@ function renderGuest(me) {
   const ready = d.on;
   $("#msg").disabled = !ready; $("#send").disabled = !ready || S.busy;
   $("#msg").placeholder = !ready ? "The demo card is off right now" : st === "running" ? "Ask the demo card anything…" : "Send a message to wake the demo card";
-  $("#modelName").textContent = d.on ? modelLabel(me, d.model) : "-";
+  $("#modelName").textContent = d.on ? modelLabel(me, d.model) : "";
   $("#ws").classList.toggle("off", !ready);
   $(".ws-priv").lastChild.textContent = "Shared demo card";
   const eb = $("#empty b");
@@ -151,13 +151,17 @@ function renderGuest(me) {
 
 function renderMe(me) {
   $("#guestBar").hidden = !me.guest; $(".tiles").hidden = !!me.guest;
+  dashState(me);
   $("#store").textContent = me.storage.bytes > 1e9 ? `${fmt(me.storage.bytes / 1e9, 2)} GB` : `${fmt(me.storage.bytes / 1e6, 1)} MB`;
   if (me.guest) return renderGuest(me);
   $(".ws-priv").lastChild.textContent = "Only yours · on your card"; $("#storeMax").textContent = `${me.perks?.spaceGB || 1} GB`;
   const es = $("#empty > span"); if (es) es.textContent = "Ask anything. Hand it a CSV, a PDF's text, a wallet export. It writes and runs Python on your card to check its answers.";
-  const hours = me.chargeSeconds / 3600;
+  const hours = me.chargeSeconds / 3600, own = me.tier >= 0 ? me.cards[me.tier] : null;
+  const ownH = own ? own.hours : hours; // charge is counted in 24 GB card-hours; bigger cards spend it faster
   $("#preLaunch").hidden = me.live;
-  $("#chH").textContent = hours >= 100 ? fmt(hours) : fmt(hours, 1);
+  $("#chH").textContent = ownH >= 100 ? fmt(ownH) : fmt(ownH, 1);
+  $("#chUnit").textContent = own ? `hours on your ${own.vram} card` : "hours on the 24 GB card";
+  $("#chConv").textContent = own && own.factor > 1 && hours > 0 ? `Same as ${fmt(hours, 1)} h on a 24 GB card. A ${own.vram} card spends charge ${own.factor}× as fast.` : "";
   $("#held").textContent = big(me.held);
   $("#heldHint").textContent = me.held >= me.minHold || !me.live ? "$VRAM in this wallet" : `Hold ${big(me.minHold)} to start charging`;
   // the card your holding unlocks, and how far to the next one
@@ -166,14 +170,17 @@ function renderMe(me) {
   $("#tierHint").textContent = next ? `${big(Math.max(0, next.min - me.held))} more unlocks ${next.vram}` : "The biggest card there is";
   $("#tierBar").style.width = `${next ? Math.min(100, (me.held - (top ? top.min : 0)) / (next.min - (top ? top.min : 0)) * 100) : 100}%`;
   $("#share").textContent = `${fmt(me.shareThisHour * 100, me.shareThisHour < .01 ? 3 : 2)}%`;
-  $("#chExp").textContent = me.nextExpiry ? `Oldest charge expires ${new Date(me.nextExpiry).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "Charge keeps 7 days from the hour it lands.";
-  const full = Math.floor(Math.min(48, hours)), part = Math.min(48, hours) - full;
+  $("#chExp").textContent = me.nextExpiry ? `Oldest charge expires ${new Date(me.nextExpiry).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : own ? `Charge keeps ${me.perks?.keepDays || 7} days from the hour it lands.` : ""; // no holding: the hold tile and the Get $VRAM row already say what to do
+  const full = Math.floor(Math.min(48, ownH)), part = Math.min(48, ownH) - full;
   $$("i", meter).forEach((b, i) => { b.className = i < full ? "on" : i === full && part > .05 ? "part" : ""; b.style.setProperty("--p", part); });
   $("#who").textContent = short(me.wallet);
   // card ladder: what each size gives you, locked until you hold enough
   const mins = me.nextChargeAt ? Math.max(1, Math.round((new Date(me.nextChargeAt) - Date.now()) / 60000)) : 0;
   $("#chNext").textContent = [me.held >= me.minHold && me.live ? `Next charge lands in ${mins} min` : "", me.boughtSeconds > 0 ? `${hm(me.boughtSeconds / 3600)} of it bought` : ""].filter(Boolean).join(" · ");
+  $("#gvMin").textContent = big(me.minHold);
   renderPerks(me); renderResume(me); renderBuy(me);
+  // after a stop, the picker starts on the setup you last ran, so it matches the saved-workspace line above it
+  if (S.card == null && me.machine && me.machine.status === "ended") { S.card = Math.min(me.machine.card, Math.max(0, me.tier)); S.model = me.machine.model; }
   if (S.card == null || S.card > Math.max(0, me.tier)) S.card = Math.max(0, me.tier); // start on the biggest card the holding unlocks
   $("#cardPick").innerHTML = me.cards.map((c, i) => `<button type="button" role="radio" aria-checked="${i === S.card}" data-card="${i}" ${usable(c, i) ? "" : 'aria-disabled="true"'} class="${usable(c, i) ? "" : "locked"}">
     <img src="art/cards/card-${i}-sm.webp" alt="" loading="lazy" decoding="async">
@@ -189,16 +196,26 @@ function renderMe(me) {
   const m = me.machine, active = m && ["starting", "booting", "running"].includes(m.status);
   $("#launch").hidden = !!active; $("#mach").hidden = !active;
   $("#startBtn").disabled = !me.machinesOn || !enough || S.busy;
-  $("#startHint").innerHTML = !me.machinesOn ? "Machines open at launch" : !usable(c, S.card) ? `Hold ${big(c.min)} to unlock this card` : enough ? `Runs about <b>${hm(c.hours)}</b> on this card${c.ready ? ` · ready in ${esc(c.ready)}` : ""}` : "You need 15 minutes of charge on this card. Buy time above";
+  $("#startHint").innerHTML = !me.machinesOn ? "Machines open at launch" : !usable(c, S.card) ? `Hold ${big(c.min)} to unlock this card` : enough ? `Runs about <b>${hm(c.hours)}</b> on this card${c.ready ? ` · ready in ${esc(c.ready)}` : ""}` : "You need 15 minutes of charge on this card. Buy hours below";
   if (active) renderMachine(m, me); else if (m && m.status === "ended" && S.lastStatus && S.lastStatus !== "ended") toast(`Machine stopped: ${m.endReason}.`);
   S.lastStatus = m?.status;
   const ready = active && m.template === "workspace" && m.status === "running";
   $("#msg").disabled = !ready; $("#send").disabled = !ready || S.busy;
   $("#msg").placeholder = ready ? "Ask your machine anything…" : active && m.template === "workspace" ? "Your machine is starting…" : "Start your machine to talk to it";
-  $("#modelName").textContent = active && m.model ? modelLabel(me, m.model) : "-";
+  $("#modelName").textContent = active && m.model ? modelLabel(me, m.model) : "";
   $("#ws").classList.toggle("off", !ready);
   const eb = $("#empty b");
   if (eb) eb.textContent = ready ? "Your machine is ready. Ask it anything." : active && m.template === "workspace" ? "Your machine is starting. The model takes a few minutes to load." : "Start your machine to talk to it.";
+}
+
+// which state the dashboard is in, for the stylesheet only: panel order, headings, empty states, card art
+function dashState(me) {
+  const d = $("#dash").dataset, m = me.machine, top = me.tier >= 0 ? me.cards[me.tier] : null;
+  const active = m && ["starting", "booting", "running"].includes(m.status);
+  d.state = me.guest ? "guest" : active ? "active" : m && ((me.storage || {}).snapFiles > 0 || m.status === "ended") ? "stopped" : "idle";
+  d.hold = me.guest ? "guest" : top ? "some" : "none";
+  d.charge = !me.guest && (top || me.cards[0]).hours * 60 < 15 ? "empty" : "ok";
+  d.tier = me.guest ? "" : String(me.tier);
 }
 
 /* ---------------- perks, saved workspace, buy time ---------------- */
@@ -243,16 +260,20 @@ function renderBuy(me) {
   if (S.buyCard > max) S.buyCard = max;
   $("#byCards").innerHTML = me.cards.map((c, i) => `<button type="button" role="radio" aria-checked="${i === S.buyCard}" data-bc="${i}" ${i > max ? 'aria-disabled="true" class="locked"' : ""}><b>${c.vram}</b><small class="mono">${i > max ? `Hold ${big(c.min)}` : `$${fmt((t.usdPerHour?.[i] || 0) * (1 - (me.perks?.discount || 0)), 2)}/h`}</small></button>`).join("");
   $$("#byHours button").forEach((b) => b.setAttribute("aria-checked", +b.dataset.h === S.buyH));
+  // an open quote fixes card, hours and amount: the pickers lock and the price shown is the quote's own
+  const q = S.quote && !S.quote.done ? S.quote : null;
+  $("#buy").classList.toggle("quoting", !!q);
+  $$("#byCards button, #byHours button").forEach((b) => { if (q) b.setAttribute("aria-disabled", "true"); else if (!b.classList.contains("locked")) b.removeAttribute("aria-disabled"); });
   const usd = (t.usdPerHour?.[S.buyCard] || 0) * S.buyH * (1 - (me.perks?.discount || 0));
-  $("#byUsd").textContent = `$${fmt(usd, 2)}`;
-  $("#bySol").textContent = S.solUsd ? `≈ ${fmt(usd / S.solUsd, 4)} SOL · ${fmt(usd / S.solUsd * (t.burnShare ?? .5), 4)} SOL burns` : "SOL price at checkout";
+  $("#byUsd").textContent = `$${fmt(q ? q.usd : usd, 2)}`;
+  $("#bySol").textContent = q ? `${q.sol} SOL · ${q.burnSol} SOL burns` : S.solUsd ? `≈ ${fmt(usd / S.solUsd, 4)} SOL · ${fmt(usd / S.solUsd * (t.burnShare ?? .5), 4)} SOL burns` : "SOL price at checkout";
   $("#byDisc").textContent = me.perks?.discount ? `${Math.round(me.perks.discount * 100)}% off for your level` : "";
   const busy = !!S.quote && !S.quote.done;
   $("#byGo").disabled = !t.open || busy;
   $("#byGo").textContent = !t.open ? "Opens at launch" : busy ? "Waiting for the payment…" : `Pay for ${S.buyH} h from my wallet`;
 }
-$("#byCards").addEventListener("click", (e) => { const b = e.target.closest("[data-bc]"); if (!b || b.classList.contains("locked")) return; S.buyCard = +b.dataset.bc; renderBuy(S.me); });
-$("#byHours").addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (!b) return; S.buyH = +b.dataset.h; renderBuy(S.me); });
+$("#byCards").addEventListener("click", (e) => { const b = e.target.closest("[data-bc]"); if (!b || b.classList.contains("locked") || (S.quote && !S.quote.done)) return; S.buyCard = +b.dataset.bc; renderBuy(S.me); });
+$("#byHours").addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (!b || (S.quote && !S.quote.done)) return; S.buyH = +b.dataset.h; renderBuy(S.me); });
 async function price() { try { const p = await call("/api/price"); S.solUsd = p.solUsd || 0; if (S.me && !S.me.guest) renderBuy(S.me); } catch {} }
 $("#byGo").addEventListener("click", async () => {
   try {
@@ -268,10 +289,17 @@ $("#byGo").addEventListener("click", async () => {
     }
   } catch (e) { toast(e.message); }
 });
+// drop the open quote to pick again; the engine still credits it for 24 h if it was already sent
+$("#byChange").addEventListener("click", () => {
+  const q = S.quote; if (!q || q.done) return;
+  clearTimeout(q.t); S.quote = null; $("#byPay").hidden = true; renderBuy(S.me);
+  toast("Quote dropped. If you already sent it, it still lands.");
+});
 async function buyTick() {
   const q = S.quote; if (!q || q.done) return;
   try {
     const r = await call(`/api/topup/${q.id}`);
+    if (S.quote !== q) return; // dropped while we were asking
     if (r.done) { q.done = true; S.quote = null; $("#byPay").hidden = true; toast(`Paid. ${q.hours} hours added on the ${S.me.cards[q.card].vram} card.`); return refresh(); }
     if (r.expired) { S.quote = null; $("#byPay").hidden = true; renderBuy(S.me); return toast("That quote expired. Start a new one."); }
   } catch (e) { toast(e.message); }
@@ -288,7 +316,7 @@ function renderModels(me) {
 $("#modelPick").addEventListener("click", (e) => { const b = e.target.closest("[data-model]"); if (!b) return; S.model = b.dataset.model; renderModels(S.me); });
 
 function renderMachine(m, me) {
-  $("#machName").textContent = m.cardName;
+  $("#machName").textContent = m.cardName; $("#mach").dataset.card = m.card;
   $("#machState").textContent = m.status === "running" ? "Running on your card" : `Starting your machine${m.readyIn ? ` · usually ${m.readyIn}` : ""}`;
   $("#machDot").classList.toggle("wait", m.status !== "running");
   const stage = m.status === "running" ? 4 : m.status === "starting" ? 0 : m.boot === "pulling" || m.boot === "loading" ? 2 : m.boot === "ready" ? 3 : 1;
@@ -495,7 +523,11 @@ async function send(text, files) {
 
 /* ---------------- boot ---------------- */
 fetch(API + "/api/stats").then((r) => r.json()).then((s) => {
-  if (s.mint) $("#navCa").innerHTML = `<i class="dot"></i>${short(s.mint)}`;
+  if (!s.mint) return;
+  $("#navCa").innerHTML = `<i class="dot on"></i>$VRAM ${esc(short(s.mint))}`;
+  $("#gvAddr").textContent = s.mint; $("#gvSt").innerHTML = '<i class="dot on"></i>Live on pump.fun';
+  const cp = $("#gvCopy"); cp.dataset.copy = s.mint; cp.disabled = false;
+  const sc = $("#gvScan"); sc.href = `https://solscan.io/token/${encodeURIComponent(s.mint)}`; sc.classList.remove("is-off"); sc.removeAttribute("aria-disabled");
 }).catch(() => {});
 refresh(true);
 price(); setInterval(price, 60000);

@@ -1,6 +1,6 @@
 /* hallmark: bench-sheet landing for $VRAM, modern-minimal */
 /* $VRAM landing v2: the bench sheet. One bench-grey field, bone-white hardware, ink hairlines, one green.
-   Own file on purpose: app.html keeps site.css + app.css untouched. */
+   Own file on purpose: app.html has its own css/app-v2.css. */
 :root {
   --field: #E6E5E1;
   --field-2: #DEDDD8;
