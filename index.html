@@ -3,394 +3,428 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>$VRAM · hold the coin, run your own AI on real GPUs</title>
-<meta name="description" content="Creator fees rent real GPUs. Hold $VRAM in your own wallet and it charges GPU time every minute. Hold more and you unlock a bigger card with a bigger model.">
-<meta name="theme-color" content="#F3F2EE">
+<title>$VRAM · your bag is a graphics card</title>
+<meta name="description" content="Hold $VRAM and it charges time on a real GPU every minute. Hold more and you get a bigger card with a bigger model. Creator fees pay for the cards.">
+<meta name="theme-color" content="#E6E5E1">
 <meta property="og:type" content="website">
-<meta property="og:title" content="$VRAM · hold the coin, run your own AI on real GPUs">
-<meta property="og:description" content="Creator fees rent real GPUs. Hold $VRAM and it charges GPU time on an AI machine of your own.">
+<meta property="og:title" content="$VRAM · your bag is a graphics card">
+<meta property="og:description" content="Hold $VRAM and it charges time on a real GPU every minute. Hold more for a bigger card.">
 <meta property="og:url" content="https://continad.github.io/vram-site/">
 <meta property="og:image" content="https://continad.github.io/vram-site/art/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="$VRAM · hold the coin, run your own AI on real GPUs">
+<meta name="twitter:title" content="$VRAM · your bag is a graphics card">
 <meta name="twitter:image" content="https://continad.github.io/vram-site/art/share.png">
 <link rel="icon" href="art/mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..800&family=Onest:wght@400..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=23">
+<link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="art/cards/card-1-front.webp" fetchpriority="high">
+<link rel="stylesheet" href="css/landing.css?v=4">
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-<a class="skip" href="#console">Skip to the calculator</a>
+<a class="skip" href="#hero">Skip to the calculator</a>
 
 <header class="nav" id="nav">
   <div class="wrap nav-in">
-    <a class="brand" href="#top" aria-label="VRAM home"><img src="art/mark.svg" alt="" width="30" height="30"><span>VRAM</span></a>
-    <nav class="nav-links mono" aria-label="Sections">
-      <a href="#hold"><i>01</i>Hold</a><a href="#rig"><i>02</i>Your AI</a><a href="#levels"><i>03</i>Levels</a><a href="#burn"><i>04</i>Burn</a><a href="#fees"><i>05</i>Fees</a><a href="#log"><i>06</i>Rig log</a>
+    <a class="brand" href="#top" aria-label="VRAM, back to top"><img src="art/mark.svg" alt="" width="28" height="28"><span>VRAM</span></a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#story">How it works</a><a href="#levels">Levels</a><a href="#buy">Buy time</a><a href="#proof">Proof</a><a href="#rules">Rules</a>
     </nav>
     <div class="nav-r">
-      <span class="ca mono" title="The contract address goes here the moment the coin is live"><i class="dot"></i>Launching on pump.fun</span>
-      <button class="btn ink sm" type="button" id="connect">Connect</button>
+      <span class="ca-state" data-ca-short><span>Launching on pump.fun</span></span>
+      <a class="btn ink sm" href="app.html">Open the app</a>
     </div>
   </div>
 </header>
 
 <main id="top">
-  <!-- 01 hero: the card itself, lid off. Each memory chip is a slice of a day on it; the green is yours. -->
-  <section class="hero" id="hold" aria-labelledby="heroH">
-    <div class="wrap">
-      <div class="hero-top">
-        <h1 id="heroH"><span class="ln">Hold it.</span><span class="ln">Run it.</span></h1>
-        <div class="hero-aside">
-          <p class="tag mono"><span class="pill">01</span>GPU time for holders</p>
-          <p class="lede">Creator fees rent real GPUs. Hold <b>$VRAM</b> in your own wallet and it charges time on a card every minute. Hold more for a bigger card and a bigger model. Out of time? Buy hours in SOL, and half of it buys $VRAM back and burns it.</p>
-          <div class="hero-cta">
-            <a class="btn ink" href="app.html">Open the app</a>
-            <a class="btn line" href="#rig">See your machine</a>
-          </div>
+
+<!-- HERO: the sentence is the calculator. The hours roll at poster size and the card slides in front of them. -->
+<section class="hero" id="hero" aria-labelledby="heroH">
+  <div class="wrap">
+    <h1 id="heroH" class="sentence">
+      <span class="s1">Hold <label class="amt"><span class="sr">Tokens you hold</span><input id="amt" inputmode="numeric" autocomplete="off" spellcheck="false" value="2,000,000" aria-describedby="amtNote"><span class="amt-m" id="amtM" aria-hidden="true">2,000,000</span></label> <span class="tk">$VRAM</span>.</span>
+      <span class="s2"><span class="big odo" id="hours" aria-hidden="true">3.4</span><span class="sr" id="hoursSr">3.4</span></span>
+      <span class="s3"><span class="s3a">hours a day</span> <span class="s3b">on <span id="gbA">a</span> <b id="gbWord">48 GB</b> card.</span></span>
+    </h1>
+    <p class="why" id="why" aria-live="polite"></p>
+    <p class="lede">Creator fees rent real GPUs. Hold <b>$VRAM</b> and every minute charges time on one.</p>
+    <div class="hero-go"><a class="btn ink" href="app.html">Open the app</a><a class="link" href="#story">How it works</a></div>
+
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="card-box" id="cardBox">
+        <img src="art/cards/card-0.webp" data-c="0" alt="" width="1600" height="934" decoding="async" loading="lazy">
+        <img src="art/cards/card-1-front.webp" data-c="1" alt="" width="1600" height="1097" decoding="async" class="on">
+        <img src="art/cards/card-2.webp" data-c="2" alt="" width="1600" height="848" decoding="async" loading="lazy">
+        <img src="art/cards/card-3.webp" data-c="3" alt="" width="1600" height="793" decoding="async" loading="lazy">
+      </div>
+      <svg class="leaders" id="leaders"></svg>
+      <div class="co co-a" data-co="a">
+        <span class="tag">Model on the card</span>
+        <b id="coModel">Qwen4 35B</b>
+        <div class="meter"><i id="coMeter"></i></div>
+        <span class="co-sub"><span id="coGb">37</span> of <span id="coCap">48</span> GB of memory</span>
+      </div>
+      <div class="co co-b" data-co="b">
+        <span class="tag">Charging every 60 s</span>
+        <b id="coSince">0 m 00 s</b>
+        <span class="co-sub">of card time since you opened&nbsp;this</span>
+      </div>
+      <div class="co co-c" data-co="c">
+        <span class="tag" id="coLevel">Level 2</span>
+        <b id="coName">Workstation</b>
+        <span class="co-sub" id="coClass">A40 class, ready in about 4-9 min</span>
+      </div>
+    </div>
+
+    <div class="bench" id="bench">
+      <div class="rail-wrap">
+        <input type="range" id="slide" min="0" max="24" step="1" value="10" aria-label="Tokens you hold" aria-describedby="amtNote">
+        <div class="notches" aria-hidden="true">
+          <span data-i="4">100K</span><span data-i="8">1M</span><span data-i="14">5M</span><span data-i="20">20M</span>
         </div>
       </div>
-
-      <div class="stage" id="console" aria-label="Your card, your charge and the model it runs">
-        <div class="cardart" id="cardArt" aria-hidden="true"><div class="ca-imgs"><img src="art/cards/card-0.webp" alt="" width="1600" height="934" data-c="0" decoding="async" loading=lazy><img src="art/cards/card-1.webp" alt="" width="1600" height="1148" data-c="1" class=on decoding="async" fetchpriority=high><img src="art/cards/card-2.webp" alt="" width="1600" height="848" data-c="2" decoding="async" loading=lazy><img src="art/cards/card-3.webp" alt="" width="1600" height="793" data-c="3" decoding="async" loading=lazy></div><div class="bank" id="bank"></div></div>
-        <div class="st-head mono">
-          <span><b id="stName">Workstation · 48 GB</b><span id="stGpu">A40 class · GDDR6</span></span>
-          <span class="ex-chip dark">Example</span>
-        </div>
-
-        <div class="st-hold">
-          <label class="mono" for="amtNum">You hold</label>
-          <div class="amt-row"><input id="amtNum" class="num" inputmode="numeric" aria-label="Tokens you hold" value="2,000,000"><span class="unit mono">$VRAM</span></div>
-          <input id="amt" type="range" min="0" max="40" step="1" value="23" aria-describedby="amtHint">
-          <span class="hint mono" id="amtHint">2.00% of supply</span>
-          <div class="out" aria-live="polite">
-            <span class="mono lbl">You charge</span>
-            <span class="big"><span id="outH">0</span><small>hours of charge a day on this card</small></span>
-            <span class="mono sub" id="outSub">&nbsp;</span>
-            <span class="mono since" id="since" title="Worked out from the numbers above, not live data">Since you opened this page: <b>0 m 00 s</b></span>
-          </div>
-          <span class="mono st-next" id="cardHint">Workstation card</span>
-        </div>
-
-        <div class="st-chat" id="stChat" aria-label="Example: the model on your card answering">
-          <div class="sc-top mono"><i class="dot"></i><b id="scModel">Qwen4 35B</b><span>on your card</span></div>
-          <div class="sc-body" id="scBody" aria-live="off"></div>
-          <div class="sc-in mono"><span>Ask your machine anything</span><i aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></i></div>
-        </div>
-
-        <p class="st-legend mono" id="blockSize"><i></i>Each chip is one hour a day of this card. Green is yours.</p>
-
-        <div class="ladder seg" role="radiogroup" aria-label="Card your holding unlocks">
-          <button type="button" role="radio" aria-checked="false" data-card="0"><b>24 GB</b><span><em>Mid-range · </em>Qwen3.8 27B</span><small>100K</small></button>
-          <button type="button" role="radio" aria-checked="true" data-card="1"><b>48 GB</b><span><em>Workstation · </em>Qwen4 35B</span><small>1M</small></button>
-          <button type="button" role="radio" aria-checked="false" data-card="2"><b>80 GB</b><span><em>Datacenter · </em>gpt-oss 120B</span><small>5M</small></button>
-          <button type="button" role="radio" aria-checked="false" data-card="3"><b>2×80 GB</b><span><em>Cluster · </em>Nemotron 3.5 Super</span><small>20M</small></button>
+      <p class="bench-l" id="nextUp" aria-live="polite">3M more gets you the 80 GB card</p>
+      <div class="assume">
+        <button type="button" class="link" id="asBtn" aria-expanded="false" aria-controls="asPanel">Assumptions</button>
+        <p class="as-line" id="amtNote">Example, not live data: <span id="asSum">$250K daily volume, 0.30% fees, $0.40 a GPU hour, 60% held by&nbsp;others</span>.</p>
+        <div class="as-panel" id="asPanel" hidden>
+          <label><span>Daily volume ($)</span><input id="aVol" inputmode="numeric" value="250,000"></label>
+          <label><span>Creator fee (%)</span><input id="aFee" inputmode="decimal" value="0.30"></label>
+          <label><span>GPU price ($ per hour)</span><input id="aGpu" inputmode="decimal" value="0.40"></label>
+          <label><span>Held by others (%)</span><input id="aHeld" inputmode="decimal" value="60"></label>
+          <p>Your share of each hour’s creator fees, as GPU time on your card. Nothing here is a promise.</p>
         </div>
       </div>
+    </div>
+  </div>
+</section>
 
-      <div class="under">
-        <ul class="facts mono" aria-label="Key rules">
-          <li><b>0</b> locks or transfers</li>
-          <li><b>60 s</b> between charges</li>
-          <li><b>50%</b> of bought time burns</li>
-        </ul>
-        <div class="under-r">
-          <p class="pulse mono" id="pulse" aria-live="polite"><i></i><span id="pulseT">Live counter starts at launch. Real numbers only.</span></p>
-          <details class="assume">
-            <summary class="mono">Assumptions behind these numbers</summary>
-            <div class="as-grid">
-              <label><span class="mono">Daily volume ($)</span><input id="aVol" class="num" inputmode="numeric" value="250,000"></label>
-              <label><span class="mono">Creator fee share (%)</span><input id="aFee" class="num" inputmode="decimal" value="0.30"></label>
-              <label><span class="mono">GPU price ($ per hour)</span><input id="aGpu" class="num" inputmode="decimal" value="0.40"></label>
-              <label><span class="mono">Supply held by others (%)</span><input id="aLocked" class="num" inputmode="decimal" value="60"></label>
+<!-- STORY: five words drive one window, autoplaying with Pause -->
+<section class="story" id="story" aria-labelledby="storyH">
+  <div class="wrap">
+    <h2 id="storyH" class="sr">How it works, step by step</h2>
+    <div class="words" role="tablist" aria-label="Steps">
+      <button type="button" role="tab" aria-selected="true" aria-controls="st0" id="w0" data-s="0"><span>Hold.</span><i><b></b></i></button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="st1" id="w1" data-s="1" tabindex="-1"><span>Charge.</span><i><b></b></i></button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="st2" id="w2" data-s="2" tabindex="-1"><span>Start.</span><i><b></b></i></button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="st3" id="w3" data-s="3" tabindex="-1"><span>Ask.</span><i><b></b></i></button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="st4" id="w4" data-s="4" tabindex="-1"><span>Save.</span><i><b></b></i></button>
+    </div>
+    <div class="story-world">
+      <img class="world-card" src="art/cards/card-2.webp" alt="" width="1600" height="848" loading="lazy" decoding="async">
+      <div class="win" id="win">
+        <div class="win-top">
+          <span class="win-brand"><img src="art/mark.svg" alt="" width="18" height="18">Workspace</span>
+          <span class="win-cap" id="winCap">Your wallet</span>
+          <span class="tag">Example</span>
+          <button type="button" class="pp" id="pp" aria-label="Pause the steps"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M5 3.5v9M11 3.5v9"/><path class="i-play" d="M5 3.2v9.6L12.6 8z"/></svg><span>Pause</span></button>
+        </div>
+
+        <!-- 1 hold -->
+        <div class="st st0 on" id="st0" role="tabpanel" aria-labelledby="w0">
+          <div class="wallet">
+            <span class="lbl">Wallet 7xKq…3Fd2</span>
+            <b class="w-bal"><span id="wBal">2,000,000</span> <small>$VRAM</small></b>
+            <ul class="w-rows">
+              <li><span>Locked</span><b>Nothing</b></li>
+              <li><span>Sent anywhere</span><b>Nothing</b></li>
+              <li><span>Read from the chain</span><b>Every 60 s</b></li>
+              <li><span>Level</span><b id="wLevel">2 · 48 GB card</b></li>
+            </ul>
+            <div class="w-next"><span>Next chain read</span><b id="wNext">in 60 s</b><i class="w-next-bar"><i id="wNextBar"></i></i></div>
+          </div>
+          <div class="sign">
+            <span class="lbl">Sign in</span>
+            <p class="sign-h">VRAM wants you to sign a&nbsp;message</p>
+            <pre class="sign-msg">Sign in to VRAM
+Wallet: 7xKq…3Fd2
+Nonce: 8f2c41a9
+Issued: when you press Sign</pre>
+            <p class="sign-n">A signed message is not a transaction. No SOL or $VRAM moves.</p>
+            <span class="fake-btn">Sign message</span>
+          </div>
+        </div>
+
+        <!-- 2 charge -->
+        <div class="st st1" id="st1" role="tabpanel" aria-labelledby="w1" hidden>
+          <div class="heat">
+            <div class="heat-h"><span class="lbl">Your charge by hour, this week</span><span class="heat-l"><i></i><i></i><i></i><i></i> More</span></div>
+            <div class="heat-grid" id="heat"></div>
+            <div class="heat-x"><span>Midnight</span><span>6 am</span><span>Noon</span><span>6 pm</span></div>
+            <div class="tip" id="tip"><span id="tipH">Thu 8 pm</span><b id="tipV">+0.21 h</b><span id="tipS">8.4% of Thursday</span></div>
+          </div>
+          <div class="act">
+            <div class="act-n"><span class="lbl">Charge ready</span><b class="act-big"><span id="actH">23.8</span> h</b></div>
+            <p>on the <span id="actCard">48 GB</span> card. Unused charge keeps <span id="actKeep">10</span> days.</p>
+            <div class="act-btns"><span class="fake-btn line">Buy hours</span><span class="fake-btn">Start card</span></div>
+          </div>
+        </div>
+
+        <!-- 3 start -->
+        <div class="st st2" id="st2" role="tabpanel" aria-labelledby="w2" hidden>
+          <div class="boot-card">
+            <img src="art/cards/card-1-front-sm.webp" alt="" width="720" height="494" loading="lazy" decoding="async" id="bootImg">
+            <span class="lbl" id="bootName">Starting Workstation · 48 GB</span>
+            <p id="bootEta">Ready in about 4-9 minutes.</p>
+            <div class="mem">
+              <div class="mem-h"><span class="lbl">Card memory</span><span><b id="memNow">0.0</b> of <span id="memCap">48</span> GB</span></div>
+              <div class="mem-bar"><i id="memBar"></i><em id="memModel"></em></div>
             </div>
-            <p class="as-note">Pool = volume × fee share ÷ GPU price, refilled every hour. Your charge = your tokens × the minutes you held them, out of every holder's. The pump.fun curve, the pool and the treasury never charge. Change any number; nothing here is a promise.</p>
-          </details>
+          </div>
+          <div class="term">
+            <div class="term-top"><span>vram start</span><em id="termT">0:00</em></div>
+            <ul class="log" id="bootLog">
+              <li><i class="ck"></i><span id="blW">Wallet read, level 2</span></li>
+              <li><i class="ck"></i><span id="bl0">Card found, A40 class</span></li>
+              <li><i class="ck"></i><span>Workspace restored, 1.2 GB</span></li>
+              <li class="pull"><i class="ck"></i><span id="bl1">Pulling Qwen4 35B</span><em id="blPct">0%</em></li>
+              <li><i class="ck"></i><span id="bl2">Qwen4 35B on the card</span></li>
+              <li><i class="ck"></i><span>Runs 100% on the GPU</span></li>
+              <li><i class="ck"></i><span>Ready. Charge is spending.</span></li>
+            </ul>
+          </div>
         </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- 02 your own AI on your own card -->
-  <section class="rig" id="rig" aria-labelledby="rigH">
-    <div class="wrap">
-      <div class="rig-head">
-        <p class="tag mono"><span class="pill">02</span>Your machine</p>
-        <h2 id="rigH">Your own AI, <span class="q">on your own card.</span></h2>
-        <p class="body">Your charge opens an AI on a real GPU that nobody else shares. Talk to it, hand it files, let it write and run Python on the card to check its own answers. When your charge runs out, the card saves your files and shuts off. Next time it starts right where you left off, with your chats, files and /work back, encrypted under your wallet.</p>
-      </div>
+        <!-- 4 ask -->
+        <div class="st st3" id="st3" role="tabpanel" aria-labelledby="w3" hidden>
+          <div class="chat">
+            <div class="q"><span class="file">whitepaper.pdf · 14 pages</span><p>Does the token math in this add up?</p></div>
+            <div class="tool" id="tool"><i class="ck"></i><span>Read whitepaper.pdf</span><em>14 pages</em></div>
+            <div class="tool" id="tool2"><i class="ck"></i><span>Ran Python on the card</span><em>0.6 s</em></div>
+            <div class="tool" id="tool3"><i class="ck"></i><span>Checked the table against the text</span><em>2 pages</em></div>
+            <p class="a" id="ans"></p>
+            <div class="cites" id="cites"><span>Page 4 · Token table</span><span>Page 9 · Team vesting</span></div>
+          </div>
+          <div class="out" id="out">
+            <div class="out-h"><span>supply.py</span><em id="outS">output</em></div>
+            <pre><span style="--i:0;--w:58%">team (table)   12.0%</span>
+<span class="bad" style="--i:1;--w:52%">team (text)    15.0%</span>
+<span style="--i:2;--w:56%">investors      18.0%</span>
+<span style="--i:3;--w:60%">community      55.0%</span>
+<span style="--i:4;--w:56%">liquidity      15.0%</span>
+<span class="sum" style="--i:5;--w:62%">total         100.0%</span></pre>
+          </div>
+          <div class="composer"><span>Ask your card anything</span><span class="cm-model" id="cmModel">Qwen4 35B</span><i aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></i></div>
+        </div>
 
-      <div class="ws beam" id="ws" aria-label="Example of the workspace running on your card">
-        <aside class="ws-side">
-          <div class="ws-brand"><img src="art/mark.svg" alt="" width="22" height="22"><b>Workspace</b><span class="ex-chip">Example</span></div>
-          <div class="ws-card">
-            <div class="mono ws-l"><i class="dot"></i>Running on your card</div>
-            <b id="wsCard">Workstation · 48 GB</b>
-            <div class="ws-left mono"><span>Charge left</span><span id="wsLeft">0 h 00 m</span></div>
-            <div class="ws-bar"><i id="wsBar"></i></div>
-          </div>
-          <p class="mono ws-l">Model on your card</p>
-          <ul class="ws-models">
-            <li class="on" data-m="0"><span>Qwen3.8 27B</span><small class="mono">24 GB card</small></li>
-            <li data-m="1"><span>Qwen4 35B</span><small class="mono">48 GB card</small></li>
-            <li data-m="2"><span>gpt-oss 120B</span><small class="mono">80 GB card</small></li>
-            <li data-m="3"><span>Nemotron 3.5 Super</span><small class="mono">2×80 GB</small></li>
-          </ul>
-          <p class="mono ws-l">Chats</p>
-          <ul class="ws-chats">
-            <li class="on">Where did I lose money?</li>
-            <li>Read the whitepaper</li>
-            <li>Logo ideas for a coin</li>
-          </ul>
-          <div class="ws-vol mono">
-            <div class="ws-left"><span>Saved workspace</span><span>1.2 of 2 GB</span></div>
-            <div class="ws-bar"><i style="width:24%"></i></div>
-            <small>Comes back next time you start</small>
-          </div>
-        </aside>
-        <div class="ws-main">
-          <div class="ws-top mono"><span>Where did I lose money?</span><button class="ws-pp" type="button" id="wsPP" aria-label="Pause the example">Pause</button><span class="ws-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Only yours · on your card</span></div>
-          <div class="ws-thread" id="wsThread" aria-live="off"></div>
-          <div class="ws-composer">
-            <div class="ws-input" id="wsInput"><span class="ph">Ask your machine anything…</span></div>
-            <div class="ws-tools mono">
-              <span class="ws-chip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5 5 10a1.8 1.8 0 0 0 2.5 2.5L13 7a3 3 0 0 0-4.2-4.2L3.3 8.3"/></svg>Files</span>
-              <span class="ws-chip on">Runs code</span>
-              <span class="ws-model" id="wsModel">Qwen4 35B</span>
-              <span class="ws-send" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span>
+        <!-- 5 save -->
+        <div class="st st4" id="st4" role="tabpanel" aria-labelledby="w4" hidden>
+          <div class="save">
+            <div class="stamp" id="stamp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path class="shackle" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><b>Saved</b></div>
+            <p class="save-h">Charge used up. The card stopped, and your work is kept.</p>
+            <div class="mem small">
+              <div class="mem-h"><span class="lbl">/work</span><span><b>1.2</b> of <span id="saveCap">2</span> GB</span></div>
+              <div class="mem-bar"><i style="--f:.6"></i></div>
             </div>
+            <ul class="w-rows">
+              <li><span>Encrypted under</span><b>Your wallet</b></li>
+              <li><span>Next start</span><b>Everything comes back</b></li>
+            </ul>
           </div>
-        </div>
-      </div>
-
-      <div class="launcher">
-        <div class="lx-col">
-          <p class="mono lx-l">Or skip the workspace and take the bare machine</p>
-          <div class="tpl" role="radiogroup" aria-label="Template">
-            <button type="button" role="radio" aria-checked="true" data-tpl="workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H9l-5 4z"/></svg><b>Your AI</b><small>Chat, files, runs code</small></button>
-            <button type="button" role="radio" aria-checked="false" data-tpl="jupyter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m5 10V5m5 14v-7m5 7V8"/></svg><b>Jupyter</b><small>Notebooks with CUDA</small></button>
-            <button type="button" role="radio" aria-checked="false" data-tpl="ssh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M12 17h7"/></svg><b>SSH</b><small>A bare Linux box with CUDA</small></button>
-          </div>
-        </div>
-        <div class="lx-col">
-          <p class="mono lx-l">Card</p>
-          <div class="cards-pick" role="radiogroup" aria-label="GPU">
-            <button type="button" role="radio" aria-checked="true" data-gpu="0"><img src="art/cards/card-0-sm.webp" alt="" width="720" height="420" loading="lazy" decoding="async"><b>Mid-range</b><span class="mono">24 GB · 1× charge</span></button>
-            <button type="button" role="radio" aria-checked="false" data-gpu="1"><img src="art/cards/card-1-sm.webp" alt="" width="720" height="516" loading="lazy" decoding="async"><b>Workstation</b><span class="mono">48 GB · about 2× charge</span></button>
-            <button type="button" role="radio" aria-checked="false" data-gpu="2"><img src="art/cards/card-2-sm.webp" alt="" width="720" height="382" loading="lazy" decoding="async"><b>Datacenter</b><span class="mono">80 GB · about 6× charge</span></button>
-            <button type="button" role="radio" aria-checked="false" data-gpu="3"><img src="art/cards/card-3-sm.webp" alt="" width="720" height="357" loading="lazy" decoding="async"><b>Cluster</b><span class="mono">2×80 GB · about 12× charge</span></button>
-          </div>
-          <div class="lx-go">
-            <span class="mono" id="lxLeft">&nbsp;</span>
-            <a class="btn ink" id="lxStart" href="app.html">Open your machine</a>
+          <div class="tree" id="tree">
+            <div class="tree-h"><span>/work</span><em>1.2 GB</em></div>
+            <ul>
+              <li><span>chats/</span><em>14 chats</em></li>
+              <li><span>data/</span><em>1.1 GB</em></li>
+              <li><span>whitepaper.pdf</span><em>2.1 MB</em></li>
+              <li><span>analysis.ipynb</span><em>84 KB</em></li>
+              <li><span>supply.py</span><em>3 KB</em></li>
+              <li><span>notes.md</span><em>12 KB</em></li>
+              <li class="skip-row"><span>model files</span><em>Not saved, re-downloaded</em></li>
+            </ul>
           </div>
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- 03 levels: the more you hold, the more you get -->
-  <section class="levels" id="levels" aria-labelledby="lvH">
-    <div class="wrap">
-      <div class="lv-head">
-        <p class="tag mono"><span class="pill">03</span>Levels</p>
-        <h2 id="lvH">Hold more. <span class="q">Get more.</span></h2>
-        <p class="body">Every level is a bigger card with a stronger model, and every number under it gets better too: your charge counts for more, lasts longer, saves more of your work and buys extra hours cheaper.</p>
+<!-- LEVELS: the lineup -->
+<section class="levels" id="levels" aria-labelledby="lvH">
+  <div class="wrap">
+    <h2 id="lvH" class="lv-h">Hold more, and the card gets bigger.</h2>
+    <div class="lineup" id="lineup">
+      <div class="lu lu-h" aria-hidden="true">
+        <div class="lu-top"><span class="tag">Level</span><b><span>Hold</span></b><span>&nbsp;</span></div>
+        <div class="lu-img"><span>Card</span></div>
+        <div class="dim"><span>Memory</span></div>
       </div>
-      <div class="lv-grid" role="table" aria-label="What each level gets you">
-        <div class="lv-keys mono" aria-hidden="true">
-          <span class="lv-k0"></span><span>Card</span><span>Models</span><span>Context</span><span>Charge weight</span><span>Charge keeps</span><span>Saved workspace</span><span>Bought time</span><span>Busy hours</span>
-        </div>
-        <article class="lv" data-lv="0">
-          <div class="lv-top"><img src="art/cards/card-0-sm.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 1</span><b class="lv-hold">100K</b><span class="mono lv-u">$VRAM held</span></div>
-          <span data-k="Card" class="lv-c"><b>24 GB</b><small class="mono">Mid-range</small></span>
-          <span data-k="Models" class="lv-c">Qwen3.8 27B, gpt-oss 20B</span>
-          <span data-k="Context" class="lv-c mono">16k</span>
-          <span data-k="Charge weight" class="lv-c mono">1x</span>
-          <span data-k="Charge keeps" class="lv-c mono">7 days</span>
-          <span data-k="Saved workspace" class="lv-c mono">1 GB</span>
-          <span data-k="Bought time" class="lv-c mono">Full price</span>
-          <span data-k="Busy hours" class="lv-c mono">-</span>
-        </article>
-        <article class="lv" data-lv="1">
-          <div class="lv-top"><img src="art/cards/card-1-sm.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 2</span><b class="lv-hold">1M</b><span class="mono lv-u">$VRAM held</span></div>
-          <span data-k="Card" class="lv-c"><b>48 GB</b><small class="mono">Workstation</small></span>
-          <span data-k="Models" class="lv-c">Qwen4 35B, Qwen3.8 27B 8-bit</span>
-          <span data-k="Context" class="lv-c mono">32k</span>
-          <span data-k="Charge weight" class="lv-c mono">1.1x</span>
-          <span data-k="Charge keeps" class="lv-c mono">10 days</span>
-          <span data-k="Saved workspace" class="lv-c mono">2 GB</span>
-          <span data-k="Bought time" class="lv-c mono">10% off</span>
-          <span data-k="Busy hours" class="lv-c mono">-</span>
-        </article>
-        <article class="lv" data-lv="2">
-          <div class="lv-top"><img src="art/cards/card-2-sm.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 3</span><b class="lv-hold">5M</b><span class="mono lv-u">$VRAM held</span></div>
-          <span data-k="Card" class="lv-c"><b>80 GB</b><small class="mono">Datacenter</small></span>
-          <span data-k="Models" class="lv-c">gpt-oss 120B</span>
-          <span data-k="Context" class="lv-c mono">64k</span>
-          <span data-k="Charge weight" class="lv-c mono">1.25x</span>
-          <span data-k="Charge keeps" class="lv-c mono">14 days</span>
-          <span data-k="Saved workspace" class="lv-c mono">5 GB</span>
-          <span data-k="Bought time" class="lv-c mono">20% off</span>
-          <span data-k="Busy hours" class="lv-c mono">Starts first</span>
-        </article>
-        <article class="lv" data-lv="3">
-          <div class="lv-top"><img src="art/cards/card-3-sm.webp" alt="" loading="lazy" decoding="async"><span class="mono lv-n">Level 4</span><b class="lv-hold">20M</b><span class="mono lv-u">$VRAM held</span></div>
-          <span data-k="Card" class="lv-c"><b>2×80 GB</b><small class="mono">Cluster</small></span>
-          <span data-k="Models" class="lv-c">Nemotron 3.5 Super, Ornith 1.5 122B, Qwen4 35B full</span>
-          <span data-k="Context" class="lv-c mono">64k</span>
-          <span data-k="Charge weight" class="lv-c mono">1.5x</span>
-          <span data-k="Charge keeps" class="lv-c mono">30 days</span>
-          <span data-k="Saved workspace" class="lv-c mono">10 GB</span>
-          <span data-k="Bought time" class="lv-c mono">30% off</span>
-          <span data-k="Busy hours" class="lv-c mono">Starts first</span>
-        </article>
+      <div class="lu" data-l="0">
+        <div class="lu-top"><span class="tag">Level 1</span><b>100K</b><span>$VRAM held</span></div>
+        <div class="lu-img"><img src="art/cards/card-0-sm.webp" alt="24 GB card" width="720" height="420" loading="lazy" decoding="async"></div>
+        <div class="dim"><span>24 GB</span></div>
       </div>
-      <p class="lv-note mono">Bigger cards also run every smaller card's models. Charge weight multiplies your token-minutes in the hourly split, so a level 4 holder's tokens count 1.5x.</p>
+      <div class="lu" data-l="1">
+        <div class="lu-top"><span class="tag">Level 2</span><b>1M</b><span>$VRAM held</span></div>
+        <div class="lu-img"><img src="art/cards/card-1-front-sm.webp" alt="48 GB card" width="720" height="494" loading="lazy" decoding="async"></div>
+        <div class="dim"><span>48 GB</span></div>
+      </div>
+      <div class="lu" data-l="2">
+        <div class="lu-top"><span class="tag">Level 3</span><b>5M</b><span>$VRAM held</span></div>
+        <div class="lu-img"><img src="art/cards/card-2-sm.webp" alt="80 GB card" width="720" height="382" loading="lazy" decoding="async"></div>
+        <div class="dim"><span>80 GB</span></div>
+      </div>
+      <div class="lu" data-l="3">
+        <div class="lu-top"><span class="tag">Level 4</span><b>20M</b><span>$VRAM held</span></div>
+        <div class="lu-img"><img src="art/cards/card-3-sm.webp" alt="Two 80 GB cards" width="720" height="357" loading="lazy" decoding="async"></div>
+        <div class="dim"><span>2 × 80 GB</span></div>
+      </div>
+      <span class="pin" id="pin" aria-hidden="true">You</span>
     </div>
-  </section>
 
-  <!-- 04 buy time, burn supply -->
-  <section class="burn" id="burn" aria-labelledby="burnH">
-    <div class="wrap">
-      <div class="bn-head">
-        <p class="tag mono dark"><span class="pill">04</span>Buy time · burn supply</p>
-        <h2 id="burnH">Out of time? <span class="q">Buy it. Burn it.</span></h2>
-        <p class="body">Anyone can buy hours on a card with SOL, holder or not. Holders pay less. Half of every payment rents the card, the other half buys $VRAM on the market and burns it on chain. Each buy and each burn is a Solscan link.</p>
+    <div class="perks" role="table" aria-label="What each level gets">
+      <div class="pr" role="row"><span role="rowheader">Models</span><span role="cell" data-lv="Level 1"><i>Qwen3.8 27B</i><i>gpt-oss 20B</i></span><span role="cell" data-lv="Level 2"><i>Qwen4 35B</i><i>Qwen3.8 27B 8-bit</i></span><span role="cell" data-lv="Level 3"><i>gpt-oss 120B</i></span><span role="cell" data-lv="Level 4"><i>Nemotron 3.5 Super</i><i>Ornith 1.5 122B</i><i>Qwen4 35B full</i></span></div>
+      <div class="pr pr-h" aria-hidden="true"><span></span><span>Level 1</span><span>Level 2</span><span>Level 3</span><span>Level 4</span></div>
+      <div class="pr" role="row"><span role="rowheader">Context</span><span role="cell">16k</span><span role="cell">32k</span><span role="cell">64k</span><span role="cell">64k</span></div>
+      <div class="pr" role="row"><span role="rowheader">Your tokens count</span><span role="cell">1×</span><span role="cell">1.1×</span><span role="cell">1.25×</span><span role="cell">1.5×</span></div>
+      <div class="pr" role="row"><span role="rowheader">Charge keeps</span><span role="cell">7 days</span><span role="cell">10 days</span><span role="cell">14 days</span><span role="cell">30 days</span></div>
+      <div class="pr" role="row"><span role="rowheader">Saved workspace</span><span role="cell">1 GB</span><span role="cell">2 GB</span><span role="cell">5 GB</span><span role="cell">10 GB</span></div>
+      <div class="pr" role="row"><span role="rowheader">Bought hours</span><span role="cell">Full price</span><span role="cell">10% off</span><span role="cell">20% off</span><span role="cell">30% off</span></div>
+      <div class="pr" role="row"><span role="rowheader">When cards are busy</span><span role="cell">Queue</span><span role="cell">Queue</span><span role="cell">Starts first</span><span role="cell">Starts first</span></div>
+    </div>
+    <p class="lv-note">Bigger cards spend charge at 2×, 6× and 12× a 24 GB hour.</p>
+  </div>
+</section>
+
+<!-- BUY TIME: the ticket tears in two -->
+<section class="buy" id="buy" aria-labelledby="buyH">
+  <div class="wrap">
+    <h2 id="buyH" class="buy-h">Out of charge? Buy hours in SOL. <span>Half of it burns.</span></h2>
+    <div class="ticket-row">
+      <div class="ticket" id="ticket" aria-hidden="true">
+        <div class="t-half t-l">
+          <span class="tag">0.5 SOL</span>
+          <b>Rents the card</b>
+          <span>Pays the GPU cloud</span>
+          <img class="t-art" id="tArt" src="art/cards/card-1-front-sm.webp" alt="" width="720" height="494" loading="lazy" decoding="async">
+        </div>
+        <div class="t-perf"></div>
+        <div class="t-half t-r" id="tR">
+          <span class="tag">0.5 SOL</span>
+          <b>Buys $VRAM and burns it</b>
+          <span>Burned on chain</span>
+          <img class="t-art t-tok" src="art/token.webp" alt="" width="480" height="394" decoding="async">
+        </div>
+        <div class="t-strips" id="strips"></div>
+        <span class="t-head">1 SOL of bought time</span>
       </div>
-      <div class="bn-stage">
-        <div class="bn-count">
-          <span class="mono bn-l">$VRAM burned</span>
-          <b class="bn-big" id="bnBig" aria-live="polite">0</b>
-          <span class="mono bn-s" id="bnSub">Nothing burned yet. The first burn shows up here with both transactions.</span>
-        </div>
-        <div class="bn-strip mono">
-            <span><b id="bnSol">0</b>SOL spent buying back</span>
-            <span><b id="bnHours">0</b>hours bought</span>
-            <span><b id="bnBuys">0</b>top-ups</span>
-        </div>
-        <div class="bn-supply">
-          <canvas id="bnMap" aria-hidden="true"></canvas>
-          <div class="bn-sup-l mono"><span>Supply · 1 chip = 1M $VRAM</span><span id="bnSup">1,000,000,000</span></div>
-        </div>
+      <div class="hold-row">
+        <button type="button" class="hold" id="hold"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle class="ring" cx="20" cy="20" r="17"/></svg><span>Hold to split it</span></button>
+        <p class="hold-n" id="holdN" aria-live="polite">Anyone can buy hours. Holders pay less.</p>
       </div>
-      <div class="bn-flow">
-        <div class="bn-split" aria-label="Where one SOL of bought time goes">
-          <div class="mono bn-split-h"><span>1 SOL of bought time</span></div>
-          <div class="bn-bar"><i><b>0.5 SOL</b><span>rents the card</span></i><i><b>0.5 SOL</b><span>buys $VRAM, then burns it</span></i></div>
-        </div>
-        <ol class="bn-price mono" id="bnPrice" aria-label="Price of one hour">
-          <li class="h"><span>One hour on</span><span>Who can buy</span><span>Price</span></li>
-          <li><span>24 GB</span><span>Anyone</span><span>-</span></li>
-          <li><span>48 GB</span><span>Level 2+</span><span>-</span></li>
-          <li><span>80 GB</span><span>Level 3+</span><span>-</span></li>
-          <li><span>2×80 GB</span><span>Level 4</span><span>-</span></li>
+    </div>
+    <div class="buy-grid">
+      <div class="prices">
+        <span class="lbl">One hour on</span>
+        <ol id="prices">
+          <li><span>24 GB</span><span>Anyone</span><b>Set at launch</b></li>
+          <li><span>48 GB</span><span>Level 2 and up</span><b>Set at launch</b></li>
+          <li><span>80 GB</span><span>Level 3 and up</span><b>Set at launch</b></li>
+          <li><span>2 × 80 GB</span><span>Level 4</span><b>Set at launch</b></li>
         </ol>
+        <p>Card cost × 2, in SOL. Levels 2 to 4 pay 10, 20 or 30% less. Bought hours keep 90 days.</p>
       </div>
-      <div class="bn-go"><a class="btn ink" href="app.html">Buy time in the app</a><span class="mono">Opens at launch. Prices follow the real cost of the card and the SOL price.</span></div>
-    </div>
-  </section>
-
-  <!-- 04 fees -> GPUs, on the board itself -->
-  <section class="fees" id="fees" aria-labelledby="feeH">
-    <div class="wrap">
-      <div class="fee-head">
-        <p class="tag mono light"><span class="pill">05</span>Where the GPUs come from</p>
-        <h2 id="feeH">Every trade <span class="q">pays for compute.</span></h2>
-      </div>
-      <div class="board" id="board">
-        <svg class="traces" id="traces" aria-hidden="true"></svg>
-        <ol class="nodes">
-          <li><span class="chip-n mono">A</span><b>Trades and top-ups</b><small>Anyone trades $VRAM on pump.fun, or buys hours with SOL.</small></li>
-          <li><span class="chip-n mono">B</span><b>Creator fees</b><small>A slice of every trade, claimed to the treasury on a schedule. Each claim is a Solscan link.</small></li>
-          <li><span class="chip-n mono">C</span><b>Treasury</b><small>A public wallet. It pays the GPU cloud, and buys back and burns $VRAM with half of every top-up.</small></li>
-          <li><span class="chip-n mono">D</span><b>GPU cloud</b><small>Cards rented by the hour. Each hour's fees set the next hour's pool.</small></li>
-          <li><span class="chip-n mono">E</span><b>Your machine</b><small>Your share of every hour, charged to your wallet while you hold.</small></li>
-        </ol>
-      </div>
-      <div class="owned">
-        <div class="owned-copy">
-          <h3>Cards we own</h3>
-          <p>Renting comes first. The plan after that: each time the treasury can pay a whole month of one card up front, the rig reserves a dedicated card and gives it a number. Owned cards serve holders first, so queues get shorter as the coin grows.</p>
-        </div>
-        <ol class="slots" id="slots" aria-label="Owned card slots, none yet"></ol>
+      <div class="burned">
+        <span class="lbl">$VRAM burned so far</span>
+        <b class="burn-big odo" id="burnBig">0</b>
+        <p id="burnSub">Nothing burned yet. The first burn posts here with both transactions.</p>
+        <ul class="burn-row"><li><b id="bnSol">0</b><span>SOL spent buying back</span></li><li><b id="bnHours">0</b><span>hours bought</span></li></ul>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- 05 the public log -->
-  <section class="log" id="log" aria-labelledby="logH">
-    <div class="wrap">
-      <div class="log-head">
-        <p class="tag mono"><span class="pill">06</span>Rig log</p>
-        <h2 id="logH">Proof, <span class="q">not promises.</span></h2>
-        <p class="body">Every session, fee claim, top-up and burn lands here in public: the card, the minutes, what it cost, the cloud's own ID for the machine and the transaction for every SOL. Anyone can add it up.</p>
-      </div>
+<!-- PROOF: the money path as one trace, then the receipts -->
+<section class="proof" id="proof" aria-labelledby="proofH">
+  <div class="wrap">
+    <h2 id="proofH" class="proof-h">Every hour and every SOL leaves a receipt.</h2>
+    <div class="trace" aria-label="Where the money goes: trades and top-ups, creator fees, treasury, GPU cloud, your card">
+      <svg id="traceSvg" viewBox="0 0 1120 72" preserveAspectRatio="none" aria-hidden="true">
+        <path class="tr-base" id="trPath" d="M0 60 H216 V12 H445 V60 H674 V12 H904 V60 H1120"/>
+        <path class="tr-pulse" pathLength="1000" d="M0 60 H216 V12 H445 V60 H674 V12 H904 V60 H1120"/>
+      </svg>
+      <ol class="pads">
+        <li><i></i><b>Trades and top-ups</b><span>Anyone trades or buys hours</span></li>
+        <li><i></i><b>Creator fees</b><span>Each claim is a Solscan link</span></li>
+        <li><i></i><b>Treasury</b><span>Public wallet, posted at launch</span></li>
+        <li><i></i><b>GPU cloud</b><span>Cards rented by the hour</span></li>
+        <li><i></i><b>Your card</b><span>Your share of every hour</span></li>
+      </ol>
+    </div>
+
+    <div class="ledger">
+      <div class="lg-head"><span class="lbl">Rig log</span><span class="lg-live" id="lgLive">Starts at launch</span></div>
       <div class="table" role="table" aria-label="Rig log">
-        <div class="tr th mono" role="row"><span role="columnheader">When</span><span role="columnheader">Wallet</span><span role="columnheader">Card</span><span role="columnheader">What</span><span role="columnheader">Minutes</span><span role="columnheader">Cost</span><span role="columnheader">Machine or tx</span></div>
-        <div class="tr empty" role="row" id="logEmpty"><span role="cell">Nothing has run yet. The first session shows up here the minute it starts.</span></div>
+        <div class="tr th" role="row"><span role="columnheader">When</span><span role="columnheader">Wallet</span><span role="columnheader">Card</span><span role="columnheader">What</span><span role="columnheader">Minutes</span><span role="columnheader">Cost</span><span role="columnheader">Machine or tx</span></div>
+        <div class="tr empty" role="row" id="logEmpty"><span role="cell">Nothing has run yet. Each session posts here with the cloud’s machine ID.</span></div>
       </div>
-      <div class="totals mono">
-        <span><b id="tSess">0</b> sessions</span><span><b id="tGpu">0.0</b> GPU-h used</span><span><b id="tPaid">$0.00</b> paid to the GPU cloud</span><span><b id="tClaims">0</b> fee claims</span><span><b id="tBuys">0</b> top-ups</span><span><b id="tBurns">0</b> burns</span>
+      <div class="totals">
+        <span><b id="tSess">0</b>sessions</span><span><b id="tGpu">0.0</b>GPU hours used</span><span><b id="tPaid">$0.00</b>paid to the GPU cloud</span><span><b id="tClaims">0</b>fee claims</span><span><b id="tBurns">0</b>burns</span>
       </div>
+      <div class="receipt" id="receipt"><span class="lbl">Last receipt</span><code id="rcptSig">First receipt posts at launch</code><a class="verify is-off" id="rcptLink" aria-disabled="true" target="_blank" rel="noopener">Verify on Solscan</a></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- datasheet -->
-  <section class="sheet" id="datasheet" aria-labelledby="sheetH">
-    <div class="wrap sheet-in">
-      <div class="sheet-l">
-        <p class="tag mono"><span class="pill">07</span>Datasheet</p>
-        <h2 id="sheetH">VRAM‑1</h2>
-        <p class="body">Every rule on one page. If it isn't here, it doesn't happen.</p>
-        <div class="ca-panel" id="caPanel">
-          <div class="ca-top mono"><span><i class="dot"></i>Contract</span><span class="ca-state" id="caState">Launching on pump.fun</span></div>
-          <code class="ca-addr mono" id="caAddr">Posted here the minute it's live</code>
-          <div class="ca-btns">
-            <button class="btn ink sm" type="button" id="caCopy" disabled>Copy</button>
-            <a class="btn line sm is-off" id="caScan" aria-disabled="true" target="_blank" rel="noopener">Solscan</a>
-            <a class="btn line sm is-off" id="caPump" aria-disabled="true" target="_blank" rel="noopener">pump.fun</a>
-          </div>
+<!-- RULES: the numbers strip, then the datasheet -->
+<section class="rules" id="rules" aria-labelledby="rulesH">
+  <div class="wrap">
+    <h2 id="rulesH" class="sr">The rules</h2>
+    <ul class="nums">
+      <li><b>0</b><span>tokens locked or sent</span></li>
+      <li><b>100K</b><span>$VRAM to start&nbsp;charging</span></li>
+      <li><b>60<small>s</small></b><span>between reads of every&nbsp;wallet</span></li>
+      <li><b>7-30<small>days</small></b><span>unused charge keeps, by level</span></li>
+      <li><b>50<small>%</small></b><span>of every bought hour burns $VRAM</span></li>
+    </ul>
+    <dl class="sheet">
+      <div><dt>Charge</dt><dd>Tokens × minutes held × level weight. The curve, pool and treasury never charge.</dd></div>
+      <div><dt>If you sell</dt><dd>Charge stops growing. What you charged stays yours.</dd></div>
+      <div><dt>Sign-in</dt><dd>A message, never a transaction. Paying for hours is the only one.</dd></div>
+      <div><dt>Bought hours</dt><dd>Kept 90 days. Half the SOL rents the card, half buys $VRAM and burns it.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- END: the dark card -->
+<section class="end" id="end" aria-labelledby="endH">
+  <div class="wrap">
+    <div class="end-card">
+      <div class="end-l">
+        <h2 id="endH">Your card is waiting.</h2>
+        <p>Sign a message, see your charge, start a card.</p>
+        <div class="end-go">
+          <a class="btn green" href="app.html">Open the app</a>
+          <button type="button" class="url" id="urlPill" aria-label="Copy the app link"><span id="urlText">vram-site/app.html</span><i class="cp" aria-hidden="true"><svg viewBox="0 0 16 16"><rect class="c1" x="5" y="5" width="8" height="8" rx="2"/><path class="c1" d="M3 10.5V4.5A1.5 1.5 0 0 1 4.5 3h6"/><path class="c2" d="m4 8.5 2.6 2.6L12 5.6"/></svg></i></button>
         </div>
       </div>
-      <dl class="spec mono">
-        <div><dt>Holding</dt><dd>Nothing to lock, stake or send. Your tokens stay in your wallet.</dd></div>
-        <div><dt>Charge</dt><dd>Your tokens × the minutes you held them × your level's weight (1, 1.1, 1.25, 1.5), read from the chain every 60 s</dd></div>
-        <div><dt>Your share</dt><dd>Your token-minutes ÷ every holder's, each hour</dd></div>
-        <div><dt>Minimum</dt><dd>100,000 $VRAM to start charging</dd></div>
-        <div><dt>Pool refill</dt><dd>Every hour, from that hour's creator fees</dd></div>
-        <div><dt>Unused charge</dt><dd>Keeps 7, 10, 14 or 30 days by level, then goes back into the pool. Bought time keeps 90 days</dd></div>
-        <div><dt>If you sell</dt><dd>Your charge stops growing and you keep only the cards your holding still unlocks. What you already charged is still yours.</dd></div>
-        <div><dt>Cards</dt><dd>24 GB from 100K · 48 GB from 1M · 80 GB from 5M · 2×80 GB from 20M $VRAM</dd></div>
-        <div><dt>Buy time</dt><dd>Anyone, in SOL, on any card their level unlocks (24 GB for non-holders). Price is the card's real cost × 2, minus 10, 20 or 30% at levels 2-4</dd></div>
-        <div><dt>Burn</dt><dd>Half of every top-up buys $VRAM on the market and burns it from the treasury, in batches of 0.05 SOL or more. Both transactions are logged</dd></div>
-        <div><dt>Never charge</dt><dd>The pump.fun curve, the liquidity pool and the treasury</dd></div>
-        <div><dt>Bigger cards</dt><dd>Spend charge at what the card really costs, about 1× · 2× · 6× · 12×. Starting up counts at 1×</dd></div>
-        <div><dt>Models</dt><dd>24 GB: Qwen3.8 27B, gpt-oss 20B · 48 GB: Qwen4 35B, Qwen3.8 27B 8-bit · 80 GB: gpt-oss 120B · 2×80 GB: Nemotron 3.5 Super 120B, Ornith 1.5 122B, Qwen4 35B full precision. Every card also runs the smaller cards' models</dd></div>
-        <div><dt>Your machine</dt><dd>Your own AI that runs Python on the card, or Jupyter, or plain SSH. 16k, 32k or 64k context by card, up to 6 code runs per answer</dd></div>
-        <div><dt>Saved work</dt><dd>When a machine stops, /work is saved encrypted under your wallet (1, 2, 5 or 10 GB by level) and put back on your next start. Download or delete it any time</dd></div>
-        <div><dt>Busy hours</dt><dd>Levels 3 and 4 start first when the cards are full</dd></div>
-        <div><dt>Start-up</dt><dd>About 3-7 min on 24 GB, 4-9 on 48 GB, 6-15 on 80 GB, 12-35 on 2×80 GB, while the model downloads to the card</dd></div>
-        <div><dt>Sign-in</dt><dd>Signs a message, never a transaction. Stays signed in on that device for 30 days. Paying for time is the only transaction, and your wallet shows it before you approve</dd></div>
-        <div><dt>Treasury</dt><dd>Public wallet, posted at launch</dd></div>
-        <div><dt>Contract</dt><dd>Posted here the minute it's live</dd></div>
-      </dl>
+      <div class="ca-panel" id="caPanel">
+        <div class="ca-top"><span class="lbl">Contract</span><span class="ca-st" id="caSt">Launching on pump.fun</span></div>
+        <code id="caAddr">Posted here the minute it’s live</code>
+        <div class="ca-btns">
+          <button type="button" class="btn paper sm" id="caCopy" disabled>Copy</button>
+          <a class="btn ghost sm is-off" id="caScan" aria-disabled="true" target="_blank" rel="noopener">Solscan</a>
+        </div>
+      </div>
+      <img class="end-art" src="art/cards/card-3-sm.webp" alt="" width="720" height="357" loading="lazy" decoding="async">
     </div>
-  </section>
+  </div>
+</section>
 </main>
 
 <footer class="foot">
-  <canvas id="footMap" aria-hidden="true"></canvas>
   <div class="wrap foot-in">
-    <span class="mono">$VRAM · hold the coin, run your own AI</span>
-    <span class="foot-links mono"><a href="#hold">Hold</a><a href="#rig">Your AI</a><a href="#levels">Levels</a><a href="#burn">Burn</a><a href="#log">Rig log</a><a href="#datasheet">Datasheet</a><span class="ca"><i class="dot"></i>Launching on pump.fun</span></span>
+    <span class="brand sm"><img src="art/mark.svg" alt="" width="20" height="20"><span>VRAM</span></span>
+    <span class="foot-n">GPU time depends on creator fees. Nothing here is a promise or financial advice.</span>
+    <span class="foot-links"><a href="#story">How it works</a><a href="#levels">Levels</a><a href="#buy">Buy time</a><a href="#proof">Proof</a><a href="app.html">App</a></span>
   </div>
 </footer>
 
-<div class="toast mono" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/main.js?v=19" type="module"></script>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="js/landing.js?v=4" type="module"></script>
 </body>
 </html>
