@@ -1,6 +1,7 @@
 // $VRAM app: sign in, see your charge, start your machine, talk to your own AI.
 import { call, session, b58, provider, API } from "./api.js";
 import { canPay, payQuote } from "./pay.js";
+import { num } from "./num.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,6 +11,11 @@ const big = (n) => (n >= 1e9 ? `${fmt(n / 1e9, 2)}B` : n >= 1e6 ? `${fmt(n / 1e6
 const hm = (h) => { const m = Math.max(0, Math.round(h * 60)); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} m`; };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const short = (w) => `${w.slice(0, 4)}…${w.slice(-4)}`;
+// the same compact form as big(), as a rolling number
+const fixed = (d) => ({ minimumFractionDigits: d, maximumFractionDigits: d });
+const bigNum = (el, n) => n >= 1e9 ? num(el, +(n / 1e9).toFixed(2), fixed(2), { suffix: "B" })
+  : n >= 1e6 ? num(el, +(n / 1e6).toFixed(n >= 1e8 ? 0 : 1), fixed(n >= 1e8 ? 0 : 1), { suffix: "M" })
+  : num(el, Math.round(n), { maximumFractionDigits: 0 });
 let tt;
 const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 3200); };
 
@@ -21,13 +27,17 @@ const usable = (c, i) => c.unlocked || i === 0; // the 24 GB card runs on bought
   const cv = $("#gateMap"), ctx = cv.getContext("2d");
   const COLS = 18, ROWS = 11, N = COLS * ROWS;
   const shade = Array.from({ length: N }, (_, i) => ["#D2D0C7", "#C3C1B7", "#DCDAD2", "#CAC8BE"][Math.floor(Math.abs(Math.sin(i * 7.13)) * 4)]);
-  let W = 0, H = 0, dpr = 1, t0 = performance.now();
-  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); const b = cv.getBoundingClientRect(); W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; };
+  // it fills once to just past half and stops: a settled screen doesn't loop, and a frame is drawn only when a cell changes
+  const END = Math.floor(N * .55);
+  let W = 0, H = 0, dpr = 1, t0 = performance.now(), drawn = -1, raf = 0;
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); const b = cv.getBoundingClientRect(); W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; drawn = -1; if (!raf) raf = requestAnimationFrame(draw); };
   function draw(now) {
-    if (!$("#gate").hidden) {
+    raf = 0;
+    const mine = reduce ? END : Math.min(END, Math.floor((now - t0) / 260));
+    if (!$("#gate").hidden && mine !== drawn) {
+      drawn = mine;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       const cw = W / COLS, ch = H / ROWS, g = cw * .16, r = cw * .2;
-      const mine = reduce ? 30 : Math.floor(((now - t0) / 260) % (N * .55));
       for (let i = 0; i < N; i++) {
         const y = Math.floor(i / COLS), x = y % 2 ? COLS - 1 - (i % COLS) : i % COLS;
         ctx.fillStyle = i < mine ? "#12A150" : shade[i];
@@ -35,9 +45,9 @@ const usable = (c, i) => c.unlocked || i === 0; // the 24 GB card runs on bought
         if (i < mine && cw > 14) { ctx.fillStyle = "rgba(243,242,238,.9)"; const d = cw * .09; ctx.beginPath(); ctx.arc(x * cw + cw / 2, y * ch + ch / 2, d, 0, 7); ctx.fill(); }
       }
     }
-    if (!reduce) requestAnimationFrame(draw);
+    if (mine < END) raf = requestAnimationFrame(draw);
   }
-  new ResizeObserver(size).observe(cv); size(); requestAnimationFrame(draw);
+  new ResizeObserver(size).observe(cv); size();
 })();
 
 /* ---------------- sign in ---------------- */
@@ -146,7 +156,7 @@ function renderGuest(me) {
   const eb = $("#empty b");
   if (eb) eb.textContent = !d.on ? "The demo card is off right now." : st === "running" ? "The demo card is awake. Ask it anything." : "Ask anything. Your first message wakes the card.";
   const es = $("#empty > span"); if (es) es.textContent = "Ask a question, hand it a small CSV. It writes and runs Python on the demo card to check its answers. Holders get the same thing on a private card.";
-  if (S.pending && st === "running" && !S.busy) { const p = S.pending; S.pending = null; p.ai.el.remove(); p.you.remove(); send(p.text, p.files); }
+  if (S.pending && st === "running" && !S.busy) { const p = S.pending; S.pending = null; p.ai.finish(""); p.ai.el.remove(); p.you.remove(); send(p.text, p.files); }
 }
 
 function renderMe(me) {
@@ -159,24 +169,30 @@ function renderMe(me) {
   const hours = me.chargeSeconds / 3600, own = me.tier >= 0 ? me.cards[me.tier] : null;
   const ownH = own ? own.hours : hours; // charge is counted in 24 GB card-hours; bigger cards spend it faster
   $("#preLaunch").hidden = me.live;
-  $("#chH").textContent = ownH >= 100 ? fmt(ownH) : fmt(ownH, 1);
+  { const d = ownH >= 100 ? 0 : 1; num($("#chH"), +ownH.toFixed(d), fixed(d)); }
   $("#chUnit").textContent = own ? `hours on your ${own.vram} card` : "hours on the 24 GB card";
   $("#chConv").textContent = own && own.factor > 1 && hours > 0 ? `Same as ${fmt(hours, 1)} h on a 24 GB card. A ${own.vram} card spends charge ${own.factor}× as fast.` : "";
-  $("#held").textContent = big(me.held);
+  bigNum($("#held"), me.held);
   $("#heldHint").textContent = me.held >= me.minHold || !me.live ? "$VRAM in this wallet" : `Hold ${big(me.minHold)} to start charging`;
   // the card your holding unlocks, and how far to the next one
   const top = me.tier >= 0 ? me.cards[me.tier] : null, next = me.cards[me.tier + 1];
   $("#tierName").textContent = top ? top.vram : "None yet";
   $("#tierHint").textContent = next ? `${big(Math.max(0, next.min - me.held))} more unlocks ${next.vram}` : "The biggest card there is";
   $("#tierBar").style.width = `${next ? Math.min(100, (me.held - (top ? top.min : 0)) / (next.min - (top ? top.min : 0)) * 100) : 100}%`;
-  $("#share").textContent = `${fmt(me.shareThisHour * 100, me.shareThisHour < .01 ? 3 : 2)}%`;
+  { const d = me.shareThisHour < .01 ? 3 : 2; num($("#share"), +(me.shareThisHour * 100).toFixed(d), fixed(d), { suffix: "%" }); }
   $("#chExp").textContent = me.nextExpiry ? `Oldest charge expires ${new Date(me.nextExpiry).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : own ? `Charge keeps ${me.perks?.keepDays || 7} days from the hour it lands.` : ""; // no holding: the hold tile and the Get $VRAM row already say what to do
-  const full = Math.floor(Math.min(48, ownH)), part = Math.min(48, ownH) - full;
-  $$("i", meter).forEach((b, i) => { b.className = i < full ? "on" : i === full && part > .05 ? "part" : ""; b.style.setProperty("--p", part); });
+  const f = own ? own.factor : 1, boughtH = Math.min(ownH, (me.boughtSeconds || 0) / 3600 / f), earnedH = Math.max(0, ownH - boughtH);
+  $$("i", meter).forEach((b, i) => {
+    const e = Math.max(0, Math.min(1, earnedH - i)), t = Math.max(0, Math.min(1, ownH - i));
+    b.style.setProperty("--e", e.toFixed(3)); b.style.setProperty("--b", (t - e).toFixed(3));
+  });
+  const hh = (h) => `${fmt(h, h >= 100 ? 0 : 1)} h`;
+  $("#kE").textContent = hh(earnedH); $("#kB").textContent = hh(boughtH); $("#kBw").hidden = boughtH < .05;
+  $("#kN").textContent = ownH > 48 ? `+${hh(ownH - 48)} past the last cell` : "1 cell = 1 h";
   $("#who").textContent = short(me.wallet);
   // card ladder: what each size gives you, locked until you hold enough
   const mins = me.nextChargeAt ? Math.max(1, Math.round((new Date(me.nextChargeAt) - Date.now()) / 60000)) : 0;
-  $("#chNext").textContent = [me.held >= me.minHold && me.live ? `Next charge lands in ${mins} min` : "", me.boughtSeconds > 0 ? `${hm(me.boughtSeconds / 3600)} of it bought` : ""].filter(Boolean).join(" · ");
+  $("#chNext").textContent = me.held >= me.minHold && me.live ? `Next charge lands in ${mins} min` : ""; // bought hours are in the key under the cells, in the same unit as the headline
   $("#gvMin").textContent = big(me.minHold);
   renderPerks(me); renderResume(me); renderBuy(me);
   // after a stop, the picker starts on the setup you last ran, so it matches the saved-workspace line above it
@@ -370,13 +386,25 @@ async function refresh(first = false) {
   if (!session.token) { S.me = null; show(); return; }
   try {
     S.me = await call("/api/me");
-    show(); renderMe(S.me);
+    S.lastOk = Date.now(); S.failing = false;
+    show(); renderMe(S.me); liveStatus();
     if (first) { loadChats(); loadFiles(); }
-  } catch (e) { if (e.status === 401) { S.me = null; show(); } else if (first) toast(e.message); }
+  } catch (e) { if (e.status === 401) { S.me = null; show(); } else { S.failing = true; liveStatus(); if (first) toast(e.message); } }
   clearTimeout(S.poll);
   const m = S.me?.machine, booting = (m && ["starting", "booting"].includes(m.status)) || (S.me?.guest && ["starting", "booting"].includes(S.me.demo?.status)) || S.pending;
   S.poll = setTimeout(refresh, booting ? 4000 : 15000);
 }
+
+function liveStatus() {
+  if (!S.me) return;
+  const s = S.lastOk ? Math.max(0, Math.round((Date.now() - S.lastOk) / 1000)) : 0;
+  const ago = s < 5 ? "just now" : s < 60 ? `${s} s ago` : `${Math.floor(s / 60)} min ago`;
+  const st = S.failing ? "down" : S.me.live ? "live" : "pre";
+  $("#liveSt").dataset.st = st;
+  $("#liveDot").className = st === "live" ? "dot" : "dot off";
+  $("#liveTxt").textContent = st === "down" ? `Can't reach the engine · last update ${ago} · retrying` : st === "live" ? `Live · updated ${ago}` : `Pre-launch · checked ${ago}`;
+}
+setInterval(liveStatus, 1000);
 
 /* ---------------- chats and files ---------------- */
 async function loadChats() {
@@ -453,9 +481,14 @@ function bubble(text, files = []) {
 }
 function aiMsg(done = false) {
   const d = document.createElement("div"); d.className = "ws-msg ai in";
-  d.innerHTML = `<div class="ws-who mono"><img src="art/mark.svg" alt="" width="16" height="16">${S.me?.guest ? "Demo card" : "Your machine"}<span class="shimmer${done ? " done" : ""}">${done ? "" : S.me?.guest ? "Working on the demo card" : "Working on your card"}</span></div><ul class="trace"></ul><div class="md"></div>`;
+  d.innerHTML = `<div class="ws-who mono"><img src="art/mark.svg" alt="" width="16" height="16">${S.me?.guest ? "Demo card" : "Your machine"}<span class="took${done ? " done" : ""}"></span></div><ul class="trace"></ul><div class="md"></div>`;
   $("#thread").appendChild(d);
-  return { el: d, trace: $(".trace", d), body: $(".md", d), sh: $(".shimmer", d), text: "", steps: {} };
+  const ai = { el: d, trace: $(".trace", d), body: $(".md", d), sh: $(".took", d), text: "", steps: {}, label: S.me?.guest ? "Working on the demo card" : "Working on your card", t0: Date.now() };
+  // while it works, the line counts real seconds; finish() stops the count and writes the final word
+  const tick = () => { if (!ai.over) ai.sh.textContent = `${ai.label} · ${Math.floor((Date.now() - ai.t0) / 1000)} s`; };
+  ai.finish = (txt) => { ai.over = true; clearInterval(ai.iv); ai.sh.classList.add("done"); ai.sh.textContent = txt; };
+  if (done) ai.over = true; else { tick(); ai.iv = setInterval(tick, 1000); }
+  return ai;
 }
 function addStep(ai, s) {
   let li = ai.steps[s.id];
@@ -506,17 +539,18 @@ async function send(text, files) {
         if (ev.t === "chat") { S.chatId = ev.id; $("#chatTitle").textContent = ev.title; }
         else if (ev.t === "step") addStep(ai, ev);
         else if (ev.t === "token") { ai.text += ev.v; ai.body.innerHTML = md(ai.text); }
-        else if (ev.t === "done") { ai.sh.classList.add("done"); ai.sh.textContent = `Done in ${ev.secs} s`; }
+        else if (ev.t === "done") ai.finish(`Done in ${ev.secs} s`);
         else if (ev.t === "quota") $("#gbLeft").textContent = ev.left;
-        else if (ev.t === "wait") { S.pending = { text, files, ai, you }; ai.sh.textContent = "Waking the demo card"; ai.body.innerHTML = `<p>${esc(ev.v)} Your message goes through by itself as soon as it's up.</p>`; }
+        else if (ev.t === "wait") { S.pending = { text, files, ai, you }; ai.label = "Waking the demo card"; ai.t0 = Date.now(); ai.body.innerHTML = `<p>${esc(ev.v)} Your message goes through by itself as soon as it's up.</p>`; }
         else if (ev.t === "error") throw new Error(ev.v);
         th.scrollTop = th.scrollHeight;
       }
     }
   } catch (err) {
-    ai.sh.classList.add("done"); ai.sh.textContent = "Stopped";
+    ai.finish("Stopped");
     ai.body.innerHTML += `<p class="err">${esc(err.message)}</p>`;
   } finally {
+    if (!ai.over && S.pending?.ai !== ai) ai.finish("");
     S.busy = false; $("#send").disabled = false; loadChats(); refresh();
   }
 }

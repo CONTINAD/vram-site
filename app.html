@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app-v2.css?v=2">
+<link rel="stylesheet" href="css/app-v2.css?v=3">
 </head>
 <body class="app">
 <a class="skip" href="#main">Skip to your machine</a>
@@ -86,6 +86,7 @@
 
   <!-- signed in -->
   <section class="dash wrap" id="dash" hidden aria-label="Your machine">
+    <p class="live-st" id="liveSt"><i class="dot wait" id="liveDot"></i><span id="liveTxt">Reading your wallet</span></p>
     <div class="pre" id="preLaunch" hidden><i class="dot"></i><span>Charging starts the minute the coin is live. Your wallet is signed in and ready.</span></div>
     <div class="guest-bar" id="guestBar" hidden>
       <div class="gb-l">
@@ -104,6 +105,7 @@
         <span class="t-l">Your charge <span class="tag t-flag">Out of charge</span></span>
         <span class="t-big"><span id="chH">0</span><small id="chUnit">hours on the 24 GB card</small></span>
         <div class="meter" id="meter" aria-hidden="true"></div>
+        <div class="m-key" id="mKey"><span class="k-e"><i></i>Earned <b id="kE">0 h</b></span><span class="k-b" id="kBw" hidden><i></i>Bought <b id="kB">0 h</b></span><span class="k-n" id="kN">1 cell = 1 h</span></div>
         <span class="t-s" id="chConv"></span><span class="t-s" id="chExp"></span><span class="t-s" id="chNext"></span>
       </div>
       <div class="tile hold-tile"><span class="t-l">You hold</span><b class="t-num" id="held">0</b><span class="t-s" id="heldHint">$VRAM in this wallet</span><img class="t-art" src="art/token.webp" alt="" width="480" height="394" decoding="async"></div>
@@ -265,6 +267,6 @@
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/app.js?v=10" type="module"></script>
+<script src="js/app.js?v=11" type="module"></script>
 </body>
 </html>

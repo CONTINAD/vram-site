@@ -1,6 +1,7 @@
 // $VRAM landing v2. The hero sentence is the calculator: what you hold picks the card, how long you hold sets the hours.
 // Everything before launch is an Example worked out from visible assumptions; live numbers come only from the engine.
 import { API } from "./api.js";
+import { num as roll } from "./num.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -212,7 +213,7 @@ function drawLeaders(animate) {
   svg.getBoundingClientRect();
   setTimeout(() => svg.classList.add("drawn"), 420);
 }
-let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { clipBand(); drawLeaders(false); placePin(calc().tier); placeStrips(); }, 120); });
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { clipBand(); drawLeaders(false); placePin(calc().tier); if (!splitting) { stripsReady = false; strips.innerHTML = ""; prebuild(); } }, 120); });
 
 // inputs
 amt.addEventListener("input", () => {
@@ -435,36 +436,46 @@ const ENTER = [
 /* ---------------- buy time: hold to split the ticket ---------------- */
 const ticket = $("#ticket"), tR = $("#tR"), strips = $("#strips"), holdBtn = $("#hold"), holdN = $("#holdN");
 const HOLD_NOTE = holdN.textContent;
-let holdT = 0, splitting = false;
+let holdT = 0, splitting = false, splitRun = 0, splitAnims = [], stripsReady = false;
 function placeStrips() {
+  stripsReady = true;
   const T = ticket.getBoundingClientRect(), R = tR.getBoundingClientRect();
   Object.assign(strips.style, { left: R.left - T.left + "px", top: R.top - T.top + "px", width: R.width + "px", height: R.height + "px", right: "auto", bottom: "auto" });
   const n = 14, w = R.width;
   const clone = tR.outerHTML.replace(' id="tR"', "");
   strips.innerHTML = Array.from({ length: n }, (_, i) => `<div style="left:${(i * w) / n}px;width:${w / n + 0.6}px">${clone.replace('class="t-half t-r"', `class="t-half t-r cl" style="left:${(-i * w) / n}px;width:${w}px"`)}</div>`).join("");
 }
+// put the ticket back together at once, cancelling whatever is still running
+function resetSplit() {
+  splitRun++; splitAnims.forEach((a) => a.cancel()); splitAnims = [];
+  ticket.classList.remove("split"); strips.innerHTML = ""; stripsReady = false; splitting = false;
+}
+const prebuild = () => (window.requestIdleCallback || setTimeout)(() => { if (!splitting && !stripsReady) placeStrips(); });
 async function split() {
-  if (splitting) return;
+  if (splitting) resetSplit();
+  const run = ++splitRun;
   splitting = true;
-  placeStrips();
+  if (!stripsReady) placeStrips();
   ticket.classList.add("split");
   holdN.textContent = "Half rents the card. Half is bought back and burned. In the app, both get a Solscan link.";
   const parts = $$(":scope > div", strips);
-  const anims = parts.map((p, i) => p.animate([
+  splitAnims = parts.map((p, i) => p.animate([
     { transform: "none", opacity: 1 },
     { transform: `translateY(${70 + ((i * 37) % 90)}px) rotate(${(i % 2 ? 1 : -1) * (3 + ((i * 13) % 9))}deg)`, opacity: 0 },
   ], { duration: 950, delay: 120 + i * 38, easing: "cubic-bezier(.55,0,.85,.4)", fill: "forwards" }));
-  await Promise.all(anims.map((a) => a.finished));
-  await wait(1500);
+  try { await Promise.all(splitAnims.map((a) => a.finished)); } catch { return; } // cancelled by a new hold
+  await wait(1500); if (run !== splitRun) return;
   ticket.classList.remove("split");
-  strips.innerHTML = "";
-  await wait(700);
+  strips.innerHTML = ""; stripsReady = false;
+  await wait(700); if (run !== splitRun) return;
   holdN.textContent = HOLD_NOTE;
   splitting = false;
+  prebuild();
 }
 function holdStart(e) {
   if (e && e.type === "keydown") { if (e.repeat || (e.key !== " " && e.key !== "Enter")) return; e.preventDefault(); }
-  if (splitting) return;
+  // holding again mid-split never gets ignored: the ticket snaps back whole and this hold starts fresh
+  if (splitting) { resetSplit(); holdN.textContent = HOLD_NOTE; }
   holdBtn.classList.add("down");
   clearTimeout(holdT);
   holdT = setTimeout(() => { holdBtn.classList.remove("down"); split(); }, reduce ? 0 : 900);
@@ -485,10 +496,12 @@ if (!reduce) {
   const io = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return;
     io.disconnect();
-    setTimeout(() => { holdBtn.classList.add("down"); setTimeout(() => { holdBtn.classList.remove("down"); split(); }, 900); }, 500);
+    setTimeout(() => { if (holdBtn.classList.contains("down") || splitting) return; holdBtn.classList.add("down"); holdT = setTimeout(() => { holdBtn.classList.remove("down"); split(); }, 900); }, 500);
   }, { threshold: 0.7 });
   io.observe(ticket);
 }
+// build the strips before the ticket arrives, so the split never stalls a scroll
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); prebuild(); } }, { rootMargin: "600px 0px" }).observe(ticket);
 
 /* ---------------- proof: one pulse runs the money path and lights each pad ---------------- */
 const pulse = $(".tr-pulse"), pads = $$(".pads li");
@@ -516,7 +529,9 @@ if (!reduce && pulse.animate) {
 
 /* ---------------- nav ---------------- */
 const nav = $("#nav"), links = $$(".nav-links a");
-addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
+const topMark = Object.assign(document.createElement("div"), { className: "top-mark" }); topMark.setAttribute("aria-hidden", "true");
+document.body.prepend(topMark);
+new IntersectionObserver(([e]) => nav.classList.toggle("scrolled", !e.isIntersecting)).observe(topMark);
 const ioNav = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#${e.target.id}`)); }), { rootMargin: "-45% 0px -50% 0px" });
 ["hero", "story", "levels", "buy", "proof", "rules", "end"].forEach((id) => ioNav.observe(document.getElementById(id)));
 
@@ -544,26 +559,39 @@ $("#urlPill").addEventListener("click", async () => {
 /* ---------------- live data from the engine (empty states until it reports) ---------------- */
 const ago = (t) => { const s = (Date.now() - new Date(t).getTime()) / 1000; return s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} m ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`; };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const LIVE = { at: 0, live: false, down: false };
+function liveLabel() {
+  if (!LIVE.live) return; // before launch the header keeps "Starts at launch"
+  const s = Math.max(0, Math.round((Date.now() - LIVE.at) / 1000));
+  const ago = s < 5 ? "just now" : s < 60 ? `${s} s ago` : `${Math.floor(s / 60)} min ago`;
+  const el = $("#lgLive");
+  el.dataset.st = LIVE.down ? "down" : "live";
+  el.innerHTML = LIVE.down ? `<i class="dot off"></i>Can't reach the engine · last update ${ago}` : `<i class="dot on"></i>Live · updated ${ago}`;
+}
+setInterval(liveLabel, 1000);
+const seenRows = new Set();
+let firstRows = true;
 async function loadLive() {
   try {
     const [st, lg] = await Promise.all([fetch(API + "/api/stats").then((r) => r.json()), fetch(API + "/api/log").then((r) => r.json())]);
     const t = lg.totals || {};
-    if (st.live) { $("#lgLive").innerHTML = '<i class="dot on"></i>Live'; }
+    LIVE.at = Date.now(); LIVE.down = false; LIVE.live = !!st.live; liveLabel();
     if (st.live && st.held > 0) { $("#aHeld").value = fmt(Math.min(100, (st.held / SUPPLY) * 100), 1); render(); }
-    $("#tSess").textContent = fmt(t.sessions || 0);
-    $("#tGpu").textContent = fmt(t.gpuH || 0, 1);
-    $("#tPaid").textContent = `$${fmt(t.paidUsd || 0, 2)}`;
-    $("#tClaims").textContent = fmt(t.claims || 0);
-    $("#tBurns").textContent = fmt(t.burns || 0);
+    const d = (n) => ({ minimumFractionDigits: n, maximumFractionDigits: n });
+    roll($("#tSess"), t.sessions || 0, d(0));
+    roll($("#tGpu"), +(t.gpuH || 0).toFixed(1), d(1));
+    roll($("#tPaid"), +(t.paidUsd || 0).toFixed(2), d(2), { prefix: "$" });
+    roll($("#tClaims"), t.claims || 0, d(0));
+    roll($("#tBurns"), t.burns || 0, d(0));
     const b = st.burn || {};
     if (b.burnedTokens > 0) {
       odo($("#burnBig"), b.burnedTokens >= 1e6 ? `${fmt(b.burnedTokens / 1e6, 2)}M` : fmt(b.burnedTokens));
       $("#burnSub").textContent = `${fmt(b.burns)} ${b.burns === 1 ? "burn" : "burns"} so far.${b.owedSol > 0 ? ` ${fmt(b.owedSol, 3)} SOL set aside for the next one.` : ""}`;
     } else if (b.owedSol > 0) $("#burnSub").textContent = `Nothing burned yet. ${fmt(b.owedSol, 3)} SOL is set aside for the first burn.`;
-    $("#bnSol").textContent = fmt(b.burnedSol || 0, 2);
-    $("#bnHours").textContent = fmt(b.boughtHours || 0);
+    roll($("#bnSol"), +(b.burnedSol || 0).toFixed(2), d(2));
+    roll($("#bnHours"), Math.round(b.boughtHours || 0), d(0));
     const usd = st.topups?.usdPerHour, disc = (st.perks || []).map((x) => x.discount || 0);
-    if (usd?.length) $$("#prices li b").forEach((el, i) => { el.textContent = `$${fmt(usd[i] * (1 - (i ? disc[i] || 0 : 0)), 2)} an hour`; el.classList.add("v"); });
+    if (usd?.length) $$("#prices li b").forEach((el, i) => { roll(el, +(usd[i] * (1 - (i ? disc[i] || 0 : 0))).toFixed(2), d(2), { prefix: "$", suffix: " an hour" }); el.classList.add("v"); });
     const sig = (x) => (x ? `${x.slice(0, 4)}…${x.slice(-4)}` : "-");
     const rows = [
       ...(lg.sessions || []).map((s) => ({ at: s.at, cells: [s.wallet, s.card, { workspace: "Your AI", jupyter: "Jupyter", ssh: "SSH" }[s.tool] || s.tool, s.running ? "running" : fmt(s.minutes), `$${fmt(s.cost, 2)}`, s.machineId || "-"] })),
@@ -579,13 +607,18 @@ async function loadLive() {
       $("#logEmpty")?.remove();
       $$(".ledger .tr.row").forEach((r) => r.remove());
       const table = $(".ledger .table");
-      rows.forEach((r, i) => {
-        const d = document.createElement("div"); d.className = "tr row"; d.setAttribute("role", "row"); d.style.animationDelay = i * 40 + "ms";
+      let fresh = 0;
+      rows.forEach((r) => {
+        // a row slides in only the first time it appears after the page loaded; a refresh doesn't replay the list
+        const key = `${r.at}|${r.cells.join("|")}`, isNew = !firstRows && !seenRows.has(key);
+        seenRows.add(key);
+        const d = document.createElement("div"); d.className = isNew ? "tr row new" : "tr row"; d.setAttribute("role", "row"); if (isNew) d.style.animationDelay = fresh++ * 40 + "ms";
         d.innerHTML = [ago(r.at), ...r.cells].map((v, k) => (k === 6 && r.tx && !/^mock/.test(r.tx) ? `<span role="cell"><a href="https://solscan.io/tx/${encodeURIComponent(r.tx)}" target="_blank" rel="noopener">${esc(v)}</a></span>` : `<span role="cell">${esc(v)}</span>`)).join("");
         table.appendChild(d);
       });
     }
-  } catch { /* engine not reachable: the page keeps its Example and empty states */ }
+    firstRows = false;
+  } catch { /* engine not reachable: the page keeps its Example and empty states, and a live ledger says so */ LIVE.down = true; liveLabel(); }
 }
 
 /* ---------------- go ---------------- */
