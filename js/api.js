@@ -1,6 +1,6 @@
-// Where the engine lives. On the engine's own domain it's same-origin; on the github.io preview it's the Railway URL.
+// Where the engine lives. Pages served by the engine itself call it same-origin; everywhere else (usevram.fun, github.io) calls the Railway URL.
 export const ENGINE = "https://vram-production.up.railway.app";
-export const API = location.hostname.endsWith("github.io") ? ENGINE : "";
+export const API = location.origin === ENGINE ? "" : ENGINE;
 
 let token = localStorage.getItem("vram.token") || "";
 export const session = {
