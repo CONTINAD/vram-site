@@ -212,7 +212,7 @@ function renderMe(me) {
   const m = me.machine, active = m && ["starting", "booting", "running"].includes(m.status);
   $("#launch").hidden = !!active; $("#mach").hidden = !active;
   $("#startBtn").disabled = !me.machinesOn || !enough || S.busy;
-  $("#startHint").innerHTML = !me.machinesOn ? "Machines open at launch" : !usable(c, S.card) ? `Hold ${big(c.min)} to unlock this card` : enough ? `Runs about <b>${hm(c.hours)}</b> on this card${c.ready ? ` · ready in ${esc(c.ready)}` : ""}` : "You need 15 minutes of charge on this card. Buy hours below";
+  $("#startHint").innerHTML = !me.machinesOn ? "Machines open at launch" : !usable(c, S.card) ? `Hold ${big(c.min)} to unlock this card` : enough ? `Runs about <b>${hm(c.hours)}</b> on this card${c.ready ? ` · ready in ${esc(c.ready)}` : ""}` : "You need 15 minutes of charge on this card. Buy hours to start it";
   if (active) renderMachine(m, me); else if (m && m.status === "ended" && S.lastStatus && S.lastStatus !== "ended") toast(`Machine stopped: ${m.endReason}.`);
   S.lastStatus = m?.status;
   const ready = active && m.template === "workspace" && m.status === "running";

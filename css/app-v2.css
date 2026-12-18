@@ -597,3 +597,92 @@ number-flow { margin-block: calc(var(--number-flow-mask-height, .25em) / -2); }
 :root { --sheen: linear-gradient(105deg, #E6F4FF 0%, #C9E1FF 38%, #EADFFC 66%, #C5EEFB 100%); }
 .btn.ink { background: var(--sheen); color: #14161D; }
 .btn.ink:hover { background: #F3F9FF; }
+
+/* ---------------- wide screens (Cache 2026-12-18: "blank on sides ... people dont have to do all that scrolling, dont bunch it") ----------------
+   1400: full width, stats in one strip, chat beside buying. 1680: chat stays in view on the right. 2200: three columns, the whole app on one screen. */
+.btn.ink:disabled, .btn.ink:disabled:hover { background: rgba(237, 237, 234, .07); color: var(--ink-3); box-shadow: none; }
+.col { display: contents; }
+@media (min-width: 1400px) {
+  .wrap { max-width: 2160px; }
+  .wrap.gate { min-height: calc(100svh - var(--nav)); align-content: center; padding-top: 32px; padding-bottom: 40px; }
+  .app-main:has(> .gate:not([hidden])) { padding-bottom: 0; }
+  .ga-stage { width: min(100%, calc(100svh - var(--nav) - 84px)); min-width: 560px; margin: 0 0 0 auto; }
+  .gv-h, .big-tile .t-s { text-wrap: balance; }
+  .ga-stage .co-c { right: auto; left: calc(69.4% - 28px); }
+  #dash #ws .ws-thread { flex: 1; }
+}
+@media (min-width: 1400px) and (max-width: 1679px) {
+  .dash { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+  .dash > *, .col > * { grid-column: 1 / -1; }
+  .tiles { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); grid-template-rows: auto; }
+  .big-tile { grid-row: 1; }
+  .tiles .tile:not(.big-tile) { grid-column: auto; padding: 24px 112px 24px 22px; }
+  .tiles .pool-tile.pool-tile { padding-right: 22px; }
+  .tiles .tile:not(.big-tile) + .tile { border-top: 0; }
+  .big-tile .m-key { margin-bottom: 20px; }
+  .tiles .t-art { right: 16px; top: auto; bottom: 22px; width: 80px; transform: none; }
+  .tiles .hold-tile .t-art { right: 22px; }
+  #dash #ws { grid-column: 1; order: 0; height: auto; min-height: 640px; contain: size; }
+  #dash #buy { grid-column: 2; order: 0; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; }
+  #dash .foot-note { order: 1; }
+  .by-split i { min-height: 148px; }
+  .by-split img { height: 68px; }
+  .by-cards button { padding: 10px 9px; }
+  #dash[data-state="guest"] #ws { grid-column: 1 / -1; }
+}
+@media (min-width: 1680px) {
+  .dash { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; column-gap: 20px; padding-top: 28px; }
+  .live-st { grid-column: 1 / -1; grid-row: 1; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; grid-column: 1; }
+  .col-a { grid-row: 2; }
+  .col-b { grid-row: 3; }
+  .dash #buy { grid-column: 1; grid-row: 4; align-self: start; }
+  #dash #ws { grid-column: 2; grid-row: 2 / 5; order: 0; align-self: start; position: sticky; top: calc(var(--nav) + 16px); height: calc(100svh - var(--nav) - 76px); min-height: 560px; max-height: 1240px; }
+  #dash .foot-note { grid-column: 1 / -1; grid-row: 5; order: 0; }
+  .ws { grid-template-columns: 200px minmax(0, 1fr); }
+  .app-main { padding-bottom: 18px; }
+  .cards-pick button { padding: 0 12px 13px; }
+  .cp-t { gap: 5px; }
+  .cp-t b { font-size: clamp(15px, calc(2.2vw - 22px), 21px); }
+  .cp-t .lk { flex: none; width: 13px; }
+  .cp-x { padding: 0 5px; }
+  #dash .foot-note { margin-top: 12px; }
+}
+/* the demo: a short note on the left, the chat gets the room */
+@media (min-width: 1680px) {
+  #dash[data-state="guest"] { grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); }
+  .guest-bar { grid-template-columns: minmax(0, 1fr); }
+  .gb-r { flex-direction: column; align-items: stretch; gap: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .gb-q { justify-items: start; }
+}
+@media (min-width: 2200px) {
+  /* a machine is running: stats, machine and top-up on the left, a big chat on the right */
+  #dash[data-state="active"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .dash:not([data-state="active"], [data-state="guest"]) { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr) minmax(0, 1.04fr); grid-template-rows: repeat(4, auto); }
+  .wrap.gate { max-width: 1640px; }
+  .dash:not([data-state="active"], [data-state="guest"]) .tiles, .dash:not([data-state="active"], [data-state="guest"]) .launch { flex: 1; }
+  #dash:not([data-state="active"], [data-state="guest"]) #buy { align-self: stretch; }
+  .by-l, .by-r { display: flex; flex-direction: column; }
+  .by-split { flex: 1; }
+  .by-split i { grid-template-rows: minmax(0, 1fr) auto minmax(2.9em, auto); }
+  .by-price { margin-top: auto; }
+  .by-cards, .by-hours { flex: 1 1 auto; max-height: 84px; }
+  .by-cards button, .by-hours button { align-content: center; }
+  .launch { grid-template-rows: auto 1fr; }
+  .cards-pick { flex: 1; grid-auto-rows: 1fr; }
+  .cards-pick button { grid-template-rows: minmax(104px, 1fr) auto auto auto; }
+  .dash:not([data-state="active"], [data-state="guest"]) .col-b { grid-column: 2; grid-row: 2 / 4; }
+  #dash:not([data-state="active"], [data-state="guest"]) #buy { grid-row: 3; }
+  #dash:not([data-state="active"], [data-state="guest"]) #ws { grid-column: 3; grid-row: 2 / 4; }
+  #dash:not([data-state="active"], [data-state="guest"]) .foot-note { grid-row: 4; }
+  .dash #buy { grid-template-columns: minmax(0, .82fr) minmax(0, 1fr); gap: 32px; padding: 24px 28px; }
+  .by-p { margin-top: 10px; font-size: 14.5px; }
+  .by-split { margin-top: 16px; }
+  .by-split i { min-height: 124px; padding: 10px 14px 12px; }
+  .by-split img { contain: size; aspect-ratio: auto; width: 100%; height: 100%; min-height: 58px; max-height: 112px; object-fit: contain; margin-bottom: 6px; }
+  .by-split span { font-size: 14px; }
+  .launch { grid-template-columns: minmax(0, 1fr); }
+  .getv { grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 28px; }
+  .by-cards button { padding: 10px 9px; }
+  .by-h { font-size: 34px; }
+}

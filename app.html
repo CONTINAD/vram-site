@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app-v2.css?v=5">
+<link rel="stylesheet" href="css/app-v2.css?v=6">
 </head>
 <body class="app">
 <a class="skip" href="#main">Skip to your machine</a>
@@ -88,6 +88,7 @@
   <!-- signed in -->
   <section class="dash wrap" id="dash" hidden aria-label="Your machine">
     <p class="live-st" id="liveSt"><i class="dot wait" id="liveDot"></i><span id="liveTxt">Reading your wallet</span></p>
+    <div class="col col-a">
     <div class="pre" id="preLaunch" hidden><i class="dot"></i><span>Charging starts the minute the coin is live. Your wallet is signed in and ready.</span></div>
     <div class="guest-bar" id="guestBar" hidden>
       <div class="gb-l">
@@ -148,6 +149,9 @@
       </div>
     </div>
 
+    </div>
+
+    <div class="col col-b">
     <!-- start a machine -->
     <div class="launch" id="launch">
       <div class="lc">
@@ -194,6 +198,8 @@
         <div class="mach-access" id="access" hidden></div>
         <button class="btn line" type="button" id="stopBtn">Stop machine</button>
       </div>
+    </div>
+
     </div>
 
     <!-- the workspace -->
@@ -269,6 +275,6 @@
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/app.js?v=12a" type="module"></script>
+<script src="js/app.js?v=13" type="module"></script>
 </body>
 </html>
