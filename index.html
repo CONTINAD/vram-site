@@ -21,8 +21,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="art/cards/card-1-front.webp" fetchpriority="high">
-<link rel="stylesheet" href="css/landing.css?v=7">
-<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="css/landing.css?v=8">
+<script src="js/js-on.js"></script>
 </head>
 <body>
 <a class="skip" href="#hero">Skip to the calculator</a>
@@ -408,6 +408,7 @@ Issued: when you press Sign</pre>
         <div class="ca-btns">
           <button type="button" class="btn paper sm" id="caCopy" disabled>Copy</button>
           <a class="btn ghost sm is-off" id="caScan" aria-disabled="true" target="_blank" rel="noopener">Solscan</a>
+          <a class="btn ghost sm" id="caX" target="_blank" rel="noopener" hidden>X</a>
         </div>
       </div>
       <img class="end-art" src="art/cards/card-3-sm.webp" alt="" width="720" height="357" loading="lazy" decoding="async">
@@ -420,11 +421,11 @@ Issued: when you press Sign</pre>
   <div class="wrap foot-in">
     <span class="brand sm"><img src="art/mark.svg" alt="" width="20" height="20"><span>VRAM</span></span>
     <span class="foot-n">GPU time depends on creator fees. Nothing here is a promise or financial advice.</span>
-    <span class="foot-links"><a href="#story">How it works</a><a href="#levels">Levels</a><a href="#buy">Buy time</a><a href="#proof">Proof</a><a href="app.html">App</a></span>
+    <span class="foot-links"><a href="#story">How it works</a><a href="#levels">Levels</a><a href="#buy">Buy time</a><a href="#proof">Proof</a><a href="app.html">App</a><a id="footX" target="_blank" rel="noopener" hidden>X</a></span>
   </div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/landing.js?v=5" type="module"></script>
+<script src="js/landing.js?v=6" type="module"></script>
 </body>
 </html>

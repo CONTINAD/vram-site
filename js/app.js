@@ -145,7 +145,7 @@ function renderGuest(me) {
   const st = !d.on ? "off" : d.status;
   $("#gbState").textContent = { off: "Demo card is off", asleep: "Demo card asleep, wakes when you send", starting: "Waking the demo card", booting: "Waking the demo card", running: "Demo card running" }[st] || "Demo card";
   $("#gbDot").classList.toggle("wait", st !== "running");
-  $("#gbP").textContent = d.on ? `${modelLabel(me, d.model)} on a shared 24 GB card. It writes and runs Python to check its answers. Don't upload anything private.` : "The demo card opens with the launch. Hold $VRAM for a card of your own.";
+  $("#gbP").textContent = d.on ? `${modelLabel(me, d.model)} on a shared 24 GB card. It writes and runs Python to check its answers. Don't upload anything private.` : "The demo card is off right now. Hold $VRAM for a card of your own.";
   $("#who").textContent = "a guest"; $("#storeMax").textContent = "20 MB";
   const ready = d.on;
   $("#msg").disabled = !ready; $("#send").disabled = !ready || S.busy;
@@ -556,12 +556,21 @@ async function send(text, files) {
 }
 
 /* ---------------- boot ---------------- */
-fetch(API + "/api/stats").then((r) => r.json()).then((s) => {
-  if (!s.mint) return;
-  $("#navCa").innerHTML = `<i class="dot on"></i>$VRAM ${esc(short(s.mint))}`;
-  $("#gvAddr").textContent = s.mint; $("#gvSt").innerHTML = '<i class="dot on"></i>Live on pump.fun';
-  const cp = $("#gvCopy"); cp.dataset.copy = s.mint; cp.disabled = false;
-  const sc = $("#gvScan"); sc.href = `https://solscan.io/token/${encodeURIComponent(s.mint)}`; sc.classList.remove("is-off"); sc.removeAttribute("aria-disabled");
-}).catch(() => {});
+// contract + X link from the engine; the contract shows once the pump.fun curve is on chain (asks every 15 s)
+let caShown = false;
+async function pollLaunch() {
+  let l = {};
+  try { l = await fetch(API + "/api/launch").then((r) => r.json()); } catch { /* engine not reachable */ }
+  if (l.x && /^https:\/\//.test(l.x)) { const a = $("#gvX"); a.href = l.x; a.hidden = false; }
+  if (l.contract && !caShown) {
+    caShown = true;
+    $("#navCa").innerHTML = `<i class="dot on"></i>$VRAM ${esc(short(l.contract))}`;
+    $("#gvAddr").textContent = l.contract; $("#gvSt").innerHTML = '<i class="dot on"></i>Live on pump.fun';
+    const cp = $("#gvCopy"); cp.dataset.copy = l.contract; cp.disabled = false;
+    const sc = $("#gvScan"); sc.href = `https://solscan.io/token/${encodeURIComponent(l.contract)}`; sc.classList.remove("is-off"); sc.removeAttribute("aria-disabled");
+  }
+  if (!caShown || !l.x) setTimeout(pollLaunch, 15000);
+}
+pollLaunch();
 refresh(true);
 price(); setInterval(price, 60000);

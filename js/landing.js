@@ -538,8 +538,13 @@ const ioNav = new IntersectionObserver((es) => es.forEach((e) => { if (e.isInter
 /* ---------------- contract + app link ---------------- */
 let tt;
 const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 2400); };
-const CA = ""; // paste the mint here at launch; Copy, Solscan and the nav switch on
-if (CA) {
+// The contract and X link come from the engine (TOKEN_MINT / X_URL on Railway). The engine keeps the contract
+// back until the pump.fun curve is on chain, so this asks every 15 s until both are in.
+let CA = "";
+function showLaunch({ contract, x } = {}) {
+  if (x && /^https:\/\//.test(x)) ["#caX", "#footX"].forEach((s) => { const a = $(s); a.href = x; a.hidden = false; });
+  if (!contract || CA) return;
+  CA = contract;
   $("#caAddr").textContent = CA;
   $("#caSt").innerHTML = '<i class="dot on"></i>Live on pump.fun';
   const scan = $("#caScan"); scan.href = `https://solscan.io/token/${CA}`; scan.classList.remove("is-off"); scan.removeAttribute("aria-disabled");
@@ -547,6 +552,12 @@ if (CA) {
   cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(CA); cp.textContent = "Copied"; setTimeout(() => (cp.textContent = "Copy"), 1600); } catch { toast(CA); } });
   $$("[data-ca-short]").forEach((el) => (el.innerHTML = `<i class="dot on"></i><span>$VRAM ${CA.slice(0, 4)}…${CA.slice(-4)}</span>`));
 }
+async function pollLaunch() {
+  let l = {};
+  try { l = await fetch(API + "/api/launch").then((r) => r.json()); showLaunch(l); } catch { /* engine not reachable: keep "Launching on pump.fun" */ }
+  if (!CA || !l.x) setTimeout(pollLaunch, 15000);
+}
+pollLaunch();
 const appUrl = new URL("app.html", location.href).href;
 $("#urlText").textContent = appUrl.replace(/^https?:\/\//, "").replace(/^[^/]*github\.io\//, "");
 $("#urlPill").addEventListener("click", async () => {

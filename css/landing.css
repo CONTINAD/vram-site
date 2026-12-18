@@ -471,6 +471,7 @@ section[id], main[id] { scroll-margin-top: calc(var(--nav) + 16px); }
 .ca-st .dot { background: rgba(244, 243, 239, .4); }
 .ca-panel code { font: 500 13px/1.4 var(--mono); color: rgba(244, 243, 239, .78); word-break: break-all; }
 .ca-btns { display: flex; gap: 8px; }
+.ca-btns [hidden], .foot-links [hidden] { display: none; }
 .end-art { grid-column: 2; grid-row: 1; justify-self: end; width: 118%; max-width: none; margin: -110px -150px 0 0; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .55)); pointer-events: none; }
 .foot { padding: 0 0 48px; }
 .foot-in { display: flex; align-items: center; gap: 24px; font-size: 13px; color: var(--ink-2); }
@@ -702,6 +703,9 @@ number-flow { margin-block: calc(var(--number-flow-mask-height, .25em) / -2); }
 .end-card, .term, .toast, .skip { background: var(--raised); color: #EDEDEA; box-shadow: 0 0 0 1px var(--line), var(--sh-sm); }
 .end-card .btn.ghost, .btn.ghost { color: #EDEDEA; }
 .end-card { --paper: #EDEDEA; }
+.end-card .btn.paper { color: #0B0B0C; } /* the Copy button once the contract is live: light key, dark label */
+.end-card .btn.paper:hover { background: #fff; }
+.ca-st .dot.on { background: var(--green); }
 .term { --paper: #EDEDEA; }
 .btn.ink, .fake-btn { background: #EDEDEA; color: #0B0B0C; }
 .btn.ink:hover { background: #fff; }

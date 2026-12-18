@@ -1,6 +1,7 @@
 // Where the engine lives. Pages served by the engine itself call it same-origin; everywhere else (usevram.fun, github.io) calls the Railway URL.
 export const ENGINE = "https://vram-production.up.railway.app";
-export const API = location.origin === ENGINE ? "" : ENGINE;
+// A local run of the engine (localhost / 127.0.0.1) talks to itself, never to production.
+export const API = location.origin === ENGINE || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "" : ENGINE;
 
 let token = localStorage.getItem("vram.token") || "";
 export const session = {
