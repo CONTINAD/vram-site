@@ -378,7 +378,8 @@ function tipTo([d, h]) {
   const H = $(".heat").getBoundingClientRect(), c = cell.getBoundingClientRect();
   const tw = tip.offsetWidth, th = tip.offsetHeight;
   const x = Math.max(0, Math.min(H.width - tw, c.left - H.left + c.width / 2 - tw / 2));
-  tip.style.setProperty("--tx", x + "px"); tip.style.setProperty("--ty", c.top - H.top - th - 10 + "px");
+  tip.style.setProperty("--tx", x + "px"); const up = c.top - H.top - th - 10; // the top row has no room above it, so the tip drops below the cell
+  tip.style.setProperty("--ty", (d < 2 ? c.bottom - H.top + 10 : up) + "px");
 }
 const ANSWER = "Supply and vesting add up to 100%. One thing doesn’t: the team share is 12% in the table and 15% in the text.";
 const ENTER = [

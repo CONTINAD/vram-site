@@ -7,19 +7,20 @@
 <meta name="description" content="Sign in with your wallet, see your charge, and start an AI of your own on a real GPU.">
 <meta name="theme-color" content="#0B0B0C">
 <meta property="og:title" content="$VRAM · your own AI on real GPUs">
-<meta property="og:image" content="https://usevram.fun/art/share.png">
+<meta property="og:image" content="https://usevram.fun/art/share-v2.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="art/mark.svg" type="image/svg+xml">
+<link rel="icon" href="art/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="art/touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app-v2.css?v=4">
+<link rel="stylesheet" href="css/app-v2.css?v=5">
 </head>
 <body class="app">
 <a class="skip" href="#main">Skip to your machine</a>
 <header class="nav" id="nav">
   <div class="wrap nav-in">
-    <a class="brand" href="./" aria-label="VRAM home"><img src="art/mark.svg" alt="" width="28" height="28"><span>VRAM</span></a>
+    <a class="brand" href="./" aria-label="VRAM home"><img src="art/logo.svg" alt="" width="28" height="28"><span>VRAM</span></a>
     <nav class="nav-links" aria-label="Site">
       <a href="./#story">How it works</a><a href="./#levels">Levels</a><a href="./#buy">Buy time</a><a href="./#proof">Proof</a><a href="./#rules">Rules</a>
     </nav>
@@ -198,7 +199,7 @@
     <!-- the workspace -->
     <div class="ws live-ws" id="ws" aria-label="Your workspace">
       <aside class="ws-side">
-        <div class="ws-brand"><img src="art/mark.svg" alt="" width="20" height="20"><b>Your AI</b></div>
+        <div class="ws-brand"><img src="art/logo.svg" alt="" width="20" height="20"><b>Your AI</b></div>
         <button class="btn line sm new-chat" type="button" id="newChat">New chat</button>
         <p class="ws-l">Chats</p>
         <ul class="ws-chats" id="chatList"><li class="muted">No chats yet</li></ul>
@@ -209,7 +210,7 @@
         <div class="ws-top"><span id="chatTitle">New chat</span><span class="ws-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Only yours · on your card</span></div>
         <div class="ws-thread live" id="thread">
           <div class="ws-empty" id="empty">
-            <img src="art/mark.svg" alt="" width="36" height="36">
+            <img src="art/logo.svg" alt="" width="36" height="36">
             <b>Start your machine to talk to it.</b>
             <span>Ask anything. Hand it a CSV, a PDF's text, a wallet export. It writes and runs Python on your card to check its answers.</span>
             <div class="ideas" id="ideas">
@@ -268,6 +269,6 @@
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/app.js?v=12" type="module"></script>
+<script src="js/app.js?v=12a" type="module"></script>
 </body>
 </html>

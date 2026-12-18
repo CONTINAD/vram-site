@@ -10,9 +10,9 @@
   --line: rgba(237, 237, 234, .09);
   --line-2: rgba(237, 237, 234, .16);
   --wash: rgba(237, 237, 234, .04);
-  --green: #1FC266;
-  --green-ink: #3DDC84;
-  --green-fill: #12A150;
+  --green: #8CCBFF;
+  --green-ink: #A9D8FF;
+  --green-fill: #A9D4FF;
   --paper: #0B0B0C;
   --red: #E5604D;
   --ease: cubic-bezier(.22, 1, .36, 1);
@@ -339,7 +339,7 @@ code, pre { font-family: var(--mono); }
 .boot li::after { content: ""; position: absolute; left: 22px; right: 4px; top: 8.5px; height: 1px; background: var(--line-2); }
 .boot li:last-child::after, .boot li:has(+ li[hidden])::after { display: none; }
 .boot li.done, .boot li.now { color: var(--ink); font-weight: 500; }
-.boot li.done::before { background: var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.5 2.6 2.6L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat; box-shadow: none; }
+.boot li.done::before { background: var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.5 2.6 2.6L12 5.5' fill='none' stroke='%2314161D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat; box-shadow: none; }
 .boot li.done::after { background: var(--green); }
 .boot li.now::before { border: 1.5px solid var(--ink); border-top-color: transparent; box-shadow: none; animation: spin .8s linear infinite; }
 .mach-r { display: flex; flex-direction: column; gap: 16px; }
@@ -414,7 +414,7 @@ li:hover > .x, .x:focus-visible { opacity: 1; }
 .st-ic .spin { width: 10px; height: 10px; }
 .trace li.done .st-ic { background: var(--green); }
 .trace li.err .st-ic { background: var(--red); color: #fff; font: 600 11px var(--sans); }
-.st-ic svg { width: 11px; height: 11px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.st-ic svg { width: 11px; height: 11px; fill: none; stroke: #14161D; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .run { grid-column: 2 / -1; margin: 2px 0 4px; }
 .run summary { cursor: pointer; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
 .run pre { margin: 8px 0 0; }
@@ -590,5 +590,10 @@ number-flow { margin-block: calc(var(--number-flow-mask-height, .25em) / -2); }
 .term, .toast, .skip, .end-card { background: var(--raised); color: #EDEDEA; box-shadow: 0 0 0 1px var(--line), var(--sh-sm); --paper: #EDEDEA; }
 .btn.ink, .fake-btn { background: #EDEDEA; color: #0B0B0C; }
 .btn.ink:hover { background: #fff; }
-.btn.green { color: #fff; }
+.btn.green { color: #14161D; }
 .code { background: #0F1011; box-shadow: 0 0 0 1px var(--line); }
+
+/* brand, 2026-12-18 (Cache's logo + banner): same black page, the green became sky, the main key carries the pale field */
+:root { --sheen: linear-gradient(105deg, #E6F4FF 0%, #C9E1FF 38%, #EADFFC 66%, #C5EEFB 100%); }
+.btn.ink { background: var(--sheen); color: #14161D; }
+.btn.ink:hover { background: #F3F9FF; }

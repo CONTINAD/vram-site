@@ -40,7 +40,7 @@ const usable = (c, i) => c.unlocked || i === 0; // the 24 GB card runs on bought
       const cw = W / COLS, ch = H / ROWS, g = cw * .16, r = cw * .2;
       for (let i = 0; i < N; i++) {
         const y = Math.floor(i / COLS), x = y % 2 ? COLS - 1 - (i % COLS) : i % COLS;
-        ctx.fillStyle = i < mine ? "#12A150" : shade[i];
+        ctx.fillStyle = i < mine ? "#A9D4FF" : shade[i];
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x * cw + g / 2, y * ch + g / 2, cw - g, ch - g, r) : ctx.rect(x * cw + g / 2, y * ch + g / 2, cw - g, ch - g); ctx.fill();
         if (i < mine && cw > 14) { ctx.fillStyle = "rgba(243,242,238,.9)"; const d = cw * .09; ctx.beginPath(); ctx.arc(x * cw + cw / 2, y * ch + ch / 2, d, 0, 7); ctx.fill(); }
       }
@@ -481,7 +481,7 @@ function bubble(text, files = []) {
 }
 function aiMsg(done = false) {
   const d = document.createElement("div"); d.className = "ws-msg ai in";
-  d.innerHTML = `<div class="ws-who mono"><img src="art/mark.svg" alt="" width="16" height="16">${S.me?.guest ? "Demo card" : "Your machine"}<span class="took${done ? " done" : ""}"></span></div><ul class="trace"></ul><div class="md"></div>`;
+  d.innerHTML = `<div class="ws-who mono"><img src="art/logo.svg" alt="" width="16" height="16">${S.me?.guest ? "Demo card" : "Your machine"}<span class="took${done ? " done" : ""}"></span></div><ul class="trace"></ul><div class="md"></div>`;
   $("#thread").appendChild(d);
   const ai = { el: d, trace: $(".trace", d), body: $(".md", d), sh: $(".took", d), text: "", steps: {}, label: S.me?.guest ? "Working on the demo card" : "Working on your card", t0: Date.now() };
   // while it works, the line counts real seconds; finish() stops the count and writes the final word
