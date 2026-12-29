@@ -149,6 +149,8 @@ section[id], main[id] { scroll-margin-top: calc(var(--nav) + 16px); }
 .bench-l { grid-column: 1; font-size: 14px; color: var(--ink-2); }
 .assume { grid-column: 2; grid-row: 1 / span 2; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 2px; }
 .as-line { font-size: 13px; color: var(--ink-2); max-width: 44ch; }
+.as-line[data-wait] { visibility: hidden; }
+.big.wait { opacity: .16; }
 .as-panel { position: absolute; left: 0; bottom: calc(100% + 14px); width: min(420px, 92vw); background: var(--surface); border-radius: var(--r3); box-shadow: var(--sh), 0 0 0 1px var(--line); padding: 18px 20px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: end; z-index: 20; }
 .as-panel[hidden] { display: none; }
 .as-panel label { display: grid; min-width: 0; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-2); }

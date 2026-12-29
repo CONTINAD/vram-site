@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Your machine · $VRAM</title>
-<meta name="description" content="Sign in with your wallet, see your charge, and start an AI of your own on a real GPU.">
+<meta name="description" content="Sign in with a wallet, email or Google, see your charge, and start an AI of your own on a real GPU.">
 <meta name="theme-color" content="#0B0B0C">
 <meta property="og:title" content="$VRAM · your own AI on real GPUs">
 <meta property="og:image" content="https://usevram.fun/art/share-v2.png">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app-v2.css?v=6">
+<link rel="stylesheet" href="css/app-v2.css?v=7">
 </head>
 <body class="app">
 <a class="skip" href="#main">Skip to your machine</a>
@@ -43,11 +43,15 @@
         <div class="gate-way" id="wayMain">
           <canvas id="gateMap" aria-hidden="true"></canvas>
           <div class="gate-act">
-            <button class="btn ink big-btn" type="button" id="signIn">Connect wallet</button>
-            <p class="gate-note">Signs a message. Never a transaction. Stays signed in on this device for 30 days.</p>
+            <div class="gate-btns">
+              <button class="btn ink big-btn" type="button" id="signIn">Connect wallet</button>
+              <button class="btn line big-btn" type="button" id="mailIn" disabled aria-describedby="mailNote">Continue with email or Google</button>
+            </div>
+            <p class="gate-note" id="mailNote">Checking if email sign-in is on.</p>
+            <p class="gate-note">A wallet signs a message, never a transaction. You stay signed in on this device for 30 days.</p>
             <div class="ways">
               <button type="button" class="way" id="wayProve"><b>Prove it without connecting</b><small>Send a tiny transfer from any wallet app</small><span aria-hidden="true">&rarr;</span></button>
-              <button type="button" class="way" id="wayGuest"><b>Try it without a wallet</b><small id="guestSub">The shared demo card, no sign-up</small><span aria-hidden="true">&rarr;</span></button>
+              <button type="button" class="way" id="wayGuest" hidden><b>Try it without a wallet</b><small id="guestSub">The shared demo card, no sign-up</small><span aria-hidden="true">&rarr;</span></button>
             </div>
           </div>
         </div>
@@ -112,7 +116,7 @@
       </div>
       <div class="tile hold-tile"><span class="t-l">You hold</span><b class="t-num" id="held">0</b><span class="t-s" id="heldHint">$VRAM in this wallet</span><img class="t-art" src="art/token.webp" alt="" width="480" height="394" decoding="async"></div>
       <div class="tile tier-tile"><span class="t-l">Your card</span><b class="t-num" id="tierName">-</b><span class="t-s" id="tierHint">-</span><div class="tbar" aria-hidden="true"><i id="tierBar"></i></div><i class="t-art t-card" aria-hidden="true"></i></div>
-      <div class="tile pool-tile"><span class="t-l">This hour</span><b class="t-num" id="share">0%</b><span class="t-s">of the GPU pool is yours</span></div>
+      <div class="tile pool-tile"><span class="t-l">Right now</span><b class="t-num" id="share">0%</b><span class="t-s">of the fees become your GPU time</span></div>
     </div>
 
     <!-- perks of your level -->
@@ -122,7 +126,7 @@
     <div class="getv" id="getVram">
       <div class="gv-l">
         <span class="tag">Get $VRAM</span>
-        <b class="gv-h">Hold <span id="gvMin">100K</span> $VRAM and charge lands every hour.</b>
+        <b class="gv-h">Hold <span id="gvMin">100K</span> $VRAM and charge lands every 5 minutes.</b>
         <span class="gv-p">Your tokens stay in your wallet. The app reads the balance from the chain. Until then you can buy hours on the 24 GB card below.</span>
       </div>
       <div class="gv-ca">
@@ -132,6 +136,23 @@
           <button type="button" class="btn line sm" id="gvCopy" disabled>Copy</button>
           <a class="btn line sm is-off" id="gvScan" aria-disabled="true" target="_blank" rel="noopener">Solscan</a>
           <a class="btn line sm" id="gvX" target="_blank" rel="noopener" hidden>X</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- signed in with email or Google: the wallet that came with it, and how to take it along -->
+    <div class="getv ownw" id="ownWallet" hidden>
+      <div class="gv-l">
+        <span class="tag">Your wallet</span>
+        <b class="gv-h">Send $VRAM here to charge your card.</b>
+        <span class="gv-p">You got this wallet when you signed in, and only you can move what's in it. $VRAM you hold somewhere else counts once it's here, or sign out and connect that wallet.</span>
+      </div>
+      <div class="gv-ca">
+        <div class="gv-top"><span class="gv-k">Your Solana address</span></div>
+        <code id="owAddr">-</code>
+        <div class="gv-btns">
+          <button type="button" class="btn line sm" id="owCopy">Copy</button>
+          <button type="button" class="btn line sm" id="owKey">Export the key</button>
         </div>
       </div>
     </div>
@@ -243,10 +264,10 @@
       <div class="by-l">
         <p class="lx-l">Buy time <span class="lx-sub">Anyone can. Holders pay less.</span></p>
         <h3 class="by-h"><span class="bh-top">Top up hours.</span><span class="bh-out">Out of charge? Buy hours.</span><span class="bh-new">No $VRAM yet? Buy hours.</span></h3>
-        <p class="by-p">Paid in SOL, straight from your wallet. Half pays for the card. The other half buys $VRAM on the market and burns it, on chain, in public.</p>
+        <p class="by-p">Paid in SOL, straight from your wallet. The card is paid first. The rest buys $VRAM on the market and burns it in the same transaction, in public.</p>
         <div class="by-split" aria-hidden="true">
-          <i><img src="art/cards/card-1-sm.webp" alt="" width="720" height="516" decoding="async"><b>Half</b><span>Rents the card</span></i>
-          <i><img src="art/token.webp" alt="" width="480" height="394" decoding="async"><b>Half</b><span>Buys $VRAM and burns it</span></i>
+          <i><img src="art/cards/card-1-sm.webp" alt="" width="720" height="516" decoding="async"><b id="byCard">Half</b><span>Rents the card</span></i>
+          <i><img src="art/token.webp" alt="" width="480" height="394" decoding="async"><b id="byBurn">Half</b><span>Buys $VRAM and burns it</span></i>
         </div>
       </div>
       <div class="by-r">
@@ -265,7 +286,7 @@
           </ol>
           <div class="by-alt"><a class="btn line sm" id="byLink" href="#">Open in a wallet app</a><span>or send that exact amount from any wallet</span></div>
           <div class="watch" id="byWatch"><i class="spin"></i><span id="byState">Watching the chain for it</span></div>
-          <p class="by-lock">Card and hours are fixed for this quote. <button type="button" class="link" id="byChange">Change</button></p>
+          <p class="by-lock">Card and hours are fixed for this quote for 30 minutes. A later payment counts at that minute's SOL price. <button type="button" class="link" id="byChange">Change</button></p>
         </div>
       </div>
     </div>
@@ -275,6 +296,6 @@
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/app.js?v=13" type="module"></script>
+<script src="js/app.js?v=16" type="module"></script>
 </body>
 </html>

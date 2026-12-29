@@ -1,0 +1,1 @@
+import{_ as e}from"./chunk-ZNZL5CAB.js";import{b as c}from"./chunk-2QO4C2SD.js";import{e as n}from"./chunk-I6GYB6JE.js";var o=n(c(),1);var i=({value:l,onChange:r,"aria-label":s})=>(0,o.jsx)("select",{value:l,onChange:r,"aria-label":s,children:e.map((a=>(0,o.jsxs)("option",{value:a.code,children:[a.code," +",a.callCode]},a.code)))});export{i as a};

@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="art/cards/card-1-front.webp" fetchpriority="high">
-<link rel="stylesheet" href="css/landing.css?v=10">
+<link rel="stylesheet" href="css/landing.css?v=12">
 <script src="js/js-on.js"></script>
 </head>
 <body>
@@ -48,7 +48,7 @@
   <div class="wrap">
     <h1 id="heroH" class="sentence">
       <span class="s1">Hold <label class="amt"><span class="sr">Tokens you hold</span><input id="amt" inputmode="numeric" autocomplete="off" spellcheck="false" value="2,000,000" aria-describedby="amtNote"><span class="amt-m" id="amtM" aria-hidden="true">2,000,000</span></label> <span class="tk">$VRAM</span>.</span>
-      <span class="s2"><span class="big odo" id="hours" aria-hidden="true">3.4</span><span class="sr" id="hoursSr">3.4</span></span>
+      <span class="s2"><span class="big odo wait" id="hours" aria-hidden="true">–</span><span class="sr" id="hoursSr">some</span></span>
       <span class="s3"><span class="s3a">hours a day</span> <span class="s3b">on <span id="gbA">a</span> <b id="gbWord">48 GB</b> card.</span></span>
     </h1>
     <p class="why" id="why" aria-live="polite"></p>
@@ -91,13 +91,13 @@
       <p class="bench-l" id="nextUp" aria-live="polite">3M more gets you the 80 GB card</p>
       <div class="assume">
         <button type="button" class="link" id="asBtn" aria-expanded="false" aria-controls="asPanel">Assumptions</button>
-        <p class="as-line" id="amtNote">Example, not live data: <span id="asSum">$250K daily volume, 0.30% fees, $0.40 a GPU hour, 60% held by&nbsp;others</span>.</p>
+        <p class="as-line" id="amtNote" data-wait>Example, not live data: <span id="asSum">$250K daily volume, 0.30% fees, $0.40 a GPU hour, 60% held by&nbsp;others</span>.</p>
         <div class="as-panel" id="asPanel" hidden>
           <label><span>Daily volume ($)</span><input id="aVol" inputmode="numeric" value="250,000"></label>
           <label><span>Creator fee (%)</span><input id="aFee" inputmode="decimal" value="0.30"></label>
           <label><span>GPU price ($ per hour)</span><input id="aGpu" inputmode="decimal" value="0.40"></label>
           <label><span>Held by others (%)</span><input id="aHeld" inputmode="decimal" value="60"></label>
-          <p>Your share of each hour’s creator fees, as GPU time on your card. Nothing here is a promise.</p>
+          <p>Your share of the creator fees, split every 5 minutes, as GPU time on your card. Nothing here is a promise.</p>
         </div>
       </div>
     </div>
@@ -121,7 +121,7 @@
         <div class="win-top">
           <span class="win-brand"><img src="art/logo.svg" alt="" width="18" height="18">Workspace</span>
           <span class="win-cap" id="winCap">Your wallet</span>
-          <span class="tag">Example</span>
+          <span class="tag">Walkthrough</span>
           <button type="button" class="pp" id="pp" aria-label="Pause the steps"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M5 3.5v9M11 3.5v9"/><path class="i-play" d="M5 3.2v9.6L12.6 8z"/></svg><span>Pause</span></button>
         </div>
 
@@ -294,7 +294,7 @@ Issued: when you press Sign</pre>
 <!-- BUY TIME: the ticket tears in two -->
 <section class="buy" id="buy" aria-labelledby="buyH">
   <div class="wrap">
-    <h2 id="buyH" class="buy-h">Out of charge? Buy hours in SOL. <span>Half of it burns.</span></h2>
+    <h2 id="buyH" class="buy-h">Out of charge? Buy hours in SOL. <span>Up to half of it burns.</span></h2>
     <div class="ticket-row">
       <div class="ticket" id="ticket" aria-hidden="true">
         <div class="t-half t-l">
@@ -311,7 +311,7 @@ Issued: when you press Sign</pre>
           <img class="t-art t-tok" src="art/token.webp" alt="" width="480" height="394" decoding="async">
         </div>
         <div class="t-strips" id="strips"></div>
-        <span class="t-head">1 SOL of bought time</span>
+        <span class="t-head">1 SOL of bought time, full price</span>
       </div>
       <div class="hold-row">
         <button type="button" class="hold" id="hold"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle class="ring" cx="20" cy="20" r="17"/></svg><span>Hold to split it</span></button>
@@ -327,12 +327,12 @@ Issued: when you press Sign</pre>
           <li><span>80 GB</span><span>Level 3 and up</span><b>Set at launch</b></li>
           <li><span>2 × 80 GB</span><span>Level 4</span><b>Set at launch</b></li>
         </ol>
-        <p>Card cost × 2, in SOL. Levels 2 to 4 pay 10, 20 or 30% less. Bought hours keep 90 days.</p>
+        <p>Card cost × 2, in SOL. Levels 2 to 4 pay 10, 20 or 30% less, and less of it burns. Bought hours keep 90 days.</p>
       </div>
       <div class="burned">
         <span class="lbl">$VRAM burned so far</span>
         <b class="burn-big odo" id="burnBig">0</b>
-        <p id="burnSub">Nothing burned yet. The first burn posts here with both transactions.</p>
+        <p id="burnSub">Nothing burned yet. The first burn posts here with its transaction.</p>
         <ul class="burn-row"><li><b id="bnSol">0</b><span>SOL spent buying back</span></li><li><b id="bnHours">0</b><span>hours bought</span></li></ul>
       </div>
     </div>
@@ -353,7 +353,7 @@ Issued: when you press Sign</pre>
         <li><i></i><b>Creator fees</b><span>Each claim is a Solscan link</span></li>
         <li><i></i><b>Treasury</b><span>Public wallet, posted at launch</span></li>
         <li><i></i><b>GPU cloud</b><span>Cards rented by the hour</span></li>
-        <li><i></i><b>Your card</b><span>Your share of every hour</span></li>
+        <li><i></i><b>Your card</b><span>Your share, every 5 minutes</span></li>
       </ol>
     </div>
 
@@ -380,13 +380,13 @@ Issued: when you press Sign</pre>
       <li><b>100K</b><span>$VRAM to start&nbsp;charging</span></li>
       <li><b>60<small>s</small></b><span>between reads of every&nbsp;wallet</span></li>
       <li><b>7-30<small>days</small></b><span>unused charge keeps, by level</span></li>
-      <li><b>50<small>%</small></b><span>of every bought hour burns $VRAM</span></li>
+      <li><b>5<small>min</small></b><span>between charges, from your first&nbsp;buy</span></li>
     </ul>
     <dl class="sheet">
-      <div><dt>Charge</dt><dd>Tokens × minutes held × level weight. The curve, pool and treasury never charge.</dd></div>
+      <div><dt>Charge</dt><dd>Tokens × minutes held × level weight. The curve, pool, treasury and creator wallet never charge.</dd></div>
       <div><dt>If you sell</dt><dd>Charge stops growing. What you charged stays yours.</dd></div>
       <div><dt>Sign-in</dt><dd>A message, never a transaction. Paying for hours is the only one.</dd></div>
-      <div><dt>Bought hours</dt><dd>Kept 90 days. Half the SOL rents the card, half buys $VRAM and burns it.</dd></div>
+      <div><dt>Bought hours</dt><dd>Kept 90 days. The card’s cost is paid first. The rest buys $VRAM and burns it: half at full price, 44, 38 or 29% at levels 2 to 4.</dd></div>
     </dl>
   </div>
 </section>
@@ -427,6 +427,6 @@ Issued: when you press Sign</pre>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/landing.js?v=7" type="module"></script>
+<script src="js/landing.js?v=9" type="module"></script>
 </body>
 </html>

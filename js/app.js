@@ -53,7 +53,7 @@ const usable = (c, i) => c.unlocked || i === 0; // the 24 GB card runs on bought
 /* ---------------- sign in ---------------- */
 async function signIn() {
   const p = provider();
-  if (!p) return toast("No Solana wallet found. Install Phantom, Solflare or Backpack.");
+  if (!p) return toast(P.on ? "No Solana wallet found here. Use email or Google instead." : "No Solana wallet found. Install Phantom, Solflare or Backpack.");
   const btn = $("#signIn"); btn.disabled = true; btn.textContent = "Check your wallet…";
   try {
     const r = await p.connect();
@@ -62,20 +62,76 @@ async function signIn() {
     const signed = await p.signMessage(new TextEncoder().encode(message), "utf8");
     const sig = signed?.signature || signed;
     const out = await call("/api/auth/verify", { method: "POST", body: { wallet, nonce, signature: b58(new Uint8Array(sig)) } });
-    session.set(out.token);
+    enter(out.token, "wallet");
     await refresh(true);
-price(); setInterval(price, 60000);
   } catch (e) {
     toast(e?.message?.includes("User rejected") ? "Cancelled in the wallet." : (e.message || "Sign-in failed."));
   } finally { btn.disabled = false; btn.textContent = "Connect wallet"; }
 }
 $("#signIn").addEventListener("click", signIn);
-$("#walletBtn").addEventListener("click", () => (session.token ? $("#dash").scrollIntoView({ behavior: "smooth" }) : signIn()));
+$("#walletBtn").addEventListener("click", () => (session.token ? $("#dash").scrollIntoView({ behavior: "smooth" }) : !provider() && P.on ? mailIn() : signIn()));
 
-// try without a wallet
+// email or Google (Privy). Off until the engine has its two names, and then the page says which are missing.
+const P = { on: false, appId: null, kit: null };
+const via = () => localStorage.getItem("vram.via") || "";
+const enter = (token, how) => { session.set(token); localStorage.setItem("vram.via", how); };
+const NAMES = { PRIVY_APP_ID: "app id", PRIVY_APP_SECRET: "secret" };
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const back = /[?&]privy_oauth_/.test(location.search); // on the way back from Google
+async function ways(n = 0) {
+  try {
+    const { privy } = await call("/api/auth/ways");
+    P.on = privy.on; P.appId = privy.appId;
+    $("#mailNote").textContent = privy.on ? "No wallet? Email or Google gives you one." : `Email and Google open once Privy's ${privy.waiting.map((x) => NAMES[x] || x).join(" and ")} ${privy.waiting.length > 1 ? "are" : "is"} added.`;
+  } catch (e) {
+    $("#mailNote").textContent = e.status ? "Email and Google sign-in isn't open yet." : "Can't reach the engine to check email sign-in. Trying again.";
+    if (!e.status || e.status >= 500) setTimeout(() => ways(n + 1), Math.min(30000, 4000 * (n + 1)));
+  }
+  $("#mailIn").disabled = !P.on;
+  // the button that works for this visitor leads: no wallet in this browser, and email does
+  const mail = P.on && !provider();
+  for (const [id, lead] of [["#mailIn", mail], ["#signIn", !mail]]) { $(id).classList.toggle("ink", lead); $(id).classList.toggle("line", !lead); }
+}
+async function kit() {
+  if (!P.appId) throw new Error("Email and Google sign-in isn't on yet.");
+  P.kit ??= import("../vendor/privy/privy.js").then((m) => m.mount(P.appId)).catch(() => { P.kit = null; throw new Error("Email sign-in couldn't load. Try again, or connect a wallet."); });
+  return P.kit;
+}
+async function mailIn(resume = false) {
+  const btn = $("#mailIn"); if (P.busy) return;
+  P.busy = true; btn.disabled = true; btn.textContent = resume ? "Finishing sign-in…" : "Opening sign-in…";
+  try {
+    const k = await kit();
+    const token = await k.signIn({ resume });
+    btn.textContent = "Getting your wallet ready…";
+    let out = null;
+    for (let i = 0; i < 8 && !out?.token; i++) {
+      if (i) await wait(2500);
+      if (i === 4) await k.createWallet().catch(() => {}); // it makes one by itself; this is for when it didn't
+      out = await call("/api/auth/privy", { method: "POST", body: { token } });
+    }
+    if (!out.token) throw new Error("Your wallet isn't ready yet. Try again in a minute.");
+    enter(out.token, "privy");
+    await refresh(true);
+  } catch (e) { if (!e.closed) toast(e.message || "Sign-in failed."); }
+  finally { P.busy = false; btn.disabled = !P.on; btn.textContent = "Continue with email or Google"; }
+}
+$("#mailIn").addEventListener("click", () => mailIn());
+ways().then(() => {
+  if (!back) return;
+  if (P.on && !session.token) mailIn(true);
+});
+$("#owCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(S.me.wallet); toast("Address copied."); } catch { toast(S.me.wallet); } });
+$("#owKey").addEventListener("click", async (e) => {
+  const b = e.currentTarget; b.disabled = true;
+  try { await (await kit()).exportKey(S.me.wallet); } catch (x) { if (!/exited|closed/i.test(x.message)) toast(x.message); } finally { b.disabled = false; }
+});
+
+// try without a wallet (the button shows only while the demo card is switched on)
+call("/api/demo").then((d) => { $("#wayGuest").hidden = !d.on; }).catch(() => {});
 $("#wayGuest").addEventListener("click", async () => {
   const b = $("#wayGuest"); b.disabled = true;
-  try { const out = await call("/api/auth/guest", { method: "POST", body: {} }); session.set(out.token); await refresh(true); }
+  try { const out = await call("/api/auth/guest", { method: "POST", body: {} }); enter(out.token, "guest"); await refresh(true); }
   catch (e) { toast(e.message); } finally { b.disabled = false; }
 });
 
@@ -120,12 +176,12 @@ async function proofTick() {
     P.last = Date.now();
     try {
       const r = await call(`/api/auth/proof/${P.id}`);
-      if (r.token) { stopProof(); session.set(r.token); toast("Proved. You're in."); way(false); return refresh(true); }
+      if (r.token) { stopProof(); enter(r.token, "proof"); toast("Proved. You're in."); way(false); return refresh(true); }
     } catch (e) { toast(e.message); stopProof(); return; }
   }
   P.t = setTimeout(proofTick, 1000);
 }
-$("#signOut").addEventListener("click", async () => { await call("/api/auth/out", { method: "POST" }).catch(() => {}); session.set(""); S.me = null; S.chatId = null; newChat(); show(); });
+$("#signOut").addEventListener("click", async () => { await call("/api/auth/out", { method: "POST" }).catch(() => {}); if (via() === "privy") kit().then((k) => k.signOut()).catch(() => {}); enter("", ""); S.me = null; S.chatId = null; newChat(); show(); });
 
 function show() {
   const inn = !!(session.token && S.me);
@@ -161,6 +217,7 @@ function renderGuest(me) {
 
 function renderMe(me) {
   $("#guestBar").hidden = !me.guest; $(".tiles").hidden = !!me.guest;
+  $("#ownWallet").hidden = !!me.guest || via() !== "privy"; $("#owAddr").textContent = me.wallet || "-";
   dashState(me);
   $("#store").textContent = me.storage.bytes > 1e9 ? `${fmt(me.storage.bytes / 1e9, 2)} GB` : `${fmt(me.storage.bytes / 1e6, 1)} MB`;
   if (me.guest) return renderGuest(me);
@@ -179,7 +236,7 @@ function renderMe(me) {
   $("#tierName").textContent = top ? top.vram : "None yet";
   $("#tierHint").textContent = next ? `${big(Math.max(0, next.min - me.held))} more unlocks ${next.vram}` : "The biggest card there is";
   $("#tierBar").style.width = `${next ? Math.min(100, (me.held - (top ? top.min : 0)) / (next.min - (top ? top.min : 0)) * 100) : 100}%`;
-  { const d = me.shareThisHour < .01 ? 3 : 2; num($("#share"), +(me.shareThisHour * 100).toFixed(d), fixed(d), { suffix: "%" }); }
+  { const d = me.share < .01 ? 3 : 2; num($("#share"), +(me.share * 100).toFixed(d), fixed(d), { suffix: "%" }); }
   $("#chExp").textContent = me.nextExpiry ? `Oldest charge expires ${new Date(me.nextExpiry).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : own ? `Charge keeps ${me.perks?.keepDays || 7} days from the hour it lands.` : ""; // no holding: the hold tile and the Get $VRAM row already say what to do
   const f = own ? own.factor : 1, boughtH = Math.min(ownH, (me.boughtSeconds || 0) / 3600 / f), earnedH = Math.max(0, ownH - boughtH);
   $$("i", meter).forEach((b, i) => {
@@ -239,7 +296,7 @@ function renderPerks(me) {
   const p = me.perks, top = me.tier >= 0 ? me.cards[me.tier] : null;
   $("#perksRow").innerHTML = top
     ? `<b>Level ${me.tier + 1} · ${esc(top.name)}</b><span>${p.weight}x charge weight</span><span>Charge keeps ${p.keepDays} days</span><span>${p.spaceGB} GB saved</span><span>${p.discount ? `${Math.round(p.discount * 100)}% off bought time` : "Full price on bought time"}</span>${p.priority ? "<span>Starts first when cards are busy</span>" : ""}`
-    : `<b>No level yet</b><span>Hold ${big(me.minHold)} to earn charge every hour</span><span>Buy time on the 24 GB card any time</span>`;
+    : `<b>No level yet</b><span>Hold ${big(me.minHold)} to earn charge every ${me.roundMin || 5} minutes</span><span>Buy time on the 24 GB card any time</span>`;
 }
 function ago(t) { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
 function renderResume(me) {
@@ -284,6 +341,7 @@ function renderBuy(me) {
   $("#byUsd").textContent = `$${fmt(q ? q.usd : usd, 2)}`;
   $("#bySol").textContent = q ? `${q.sol} SOL · ${q.burnSol} SOL burns` : S.solUsd ? `≈ ${fmt(usd / S.solUsd, 4)} SOL · ${fmt(usd / S.solUsd * (t.burnShare ?? .5), 4)} SOL burns` : "SOL price at checkout";
   $("#byDisc").textContent = me.perks?.discount ? `${Math.round(me.perks.discount * 100)}% off for your level` : "";
+  { const b = Math.round((t.burnShare ?? .5) * 100); $("#byCard").textContent = b === 50 ? "Half" : `${100 - b}%`; $("#byBurn").textContent = b === 50 ? "Half" : `${b}%`; }
   const busy = !!S.quote && !S.quote.done;
   $("#byGo").disabled = !t.open || busy;
   $("#byGo").textContent = !t.open ? "Opens at launch" : busy ? "Waiting for the payment…" : `Pay for ${S.buyH} h from my wallet`;
@@ -305,7 +363,7 @@ $("#byGo").addEventListener("click", async () => {
     }
   } catch (e) { toast(e.message); }
 });
-// drop the open quote to pick again; the engine still credits it for 24 h if it was already sent
+// drop the open quote to pick again; if it was already sent the engine still credits it, for 24 h
 $("#byChange").addEventListener("click", () => {
   const q = S.quote; if (!q || q.done) return;
   clearTimeout(q.t); S.quote = null; $("#byPay").hidden = true; renderBuy(S.me);

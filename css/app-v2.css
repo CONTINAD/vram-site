@@ -85,6 +85,8 @@ code, pre { font-family: var(--mono); }
 #gateMap { display: none; }
 .gate-act { display: grid; gap: 14px; }
 .big-btn { width: 100%; height: 52px; font-size: 16px; }
+.gate-btns { display: grid; gap: 10px; }
+.gate-note + .gate-note { margin-top: -6px; }
 .gate-note { font-size: 13px; color: var(--ink-2); text-align: center; text-wrap: balance; }
 .ways { display: grid; border-top: 1px solid var(--line); margin-top: 4px; }
 .way { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; text-align: left; padding: 15px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; border-radius: 0; transition: background-color .2s var(--ease); }
@@ -205,7 +207,7 @@ code, pre { font-family: var(--mono); }
 
 /* no $VRAM yet: where to get it */
 .getv { display: none; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px; align-items: center; padding: 24px 28px; border-radius: var(--r4); background: var(--surface); box-shadow: var(--sh), 0 0 0 1px var(--line); }
-.dash[data-hold="none"] .getv { display: grid; }
+.dash[data-hold="none"] .getv, .getv.ownw { display: grid; }
 .gv-l { display: grid; gap: 8px; justify-items: start; }
 .gv-h { font-size: clamp(22px, 2vw, 28px); font-weight: 500; line-height: 1.1; letter-spacing: -.03em; }
 .gv-p { max-width: 56ch; font-size: 14.5px; color: var(--ink-2); }
@@ -215,7 +217,7 @@ code, pre { font-family: var(--mono); }
 .gv-st { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 500; }
 .gv-st .dot { background: var(--ink-3); }
 .gv-st .dot.on, .ca-state .dot.on { background: var(--green); }
-#gvAddr { font: 500 12.5px/1.5 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
+#gvAddr, #owAddr { font: 500 12.5px/1.5 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
 .gv-btns { display: flex; gap: 8px; }
 .btn.is-off { pointer-events: none; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line); }
 

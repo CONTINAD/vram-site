@@ -1,0 +1,1 @@
+import{a as o}from"./chunk-2QO4C2SD.js";import{e as c}from"./chunk-I6GYB6JE.js";var t=c(o(),1),u=e=>{let[r,s]=(0,t.useState)();return(0,t.useEffect)((()=>{e().then((a=>{s(a)})).catch((()=>{}))}),[]),r};export{u as a};

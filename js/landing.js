@@ -64,7 +64,17 @@ const CARD_IMG = ["card-0", "card-1-front", "card-2", "card-3"];
 const tierOf = (a) => TIER_MIN.reduce((t, m, i) => (a >= m ? i : t), -1);
 const S = { amt: 2e6 };
 
+// once the coin is live the sentence runs on its real fees and real holders; the example is gone
+const REAL = { on: false, known: false, gpuHDay: 0, weight: 0, usd: 0, minutes: 0, holders: 0 };
+// known = the engine has said whether the coin is live. Until then no example is shown: it could be a page opened after
+// launch while the engine restarts. A browser that saw the coin live keeps the last real numbers instead.
+const SAVED = "vram.lastLive";
 function calc() {
+  if (!REAL.known) { const tier = tierOf(S.amt); return { tier, card: Math.max(0, tier), hours: 0, wait: true }; }
+  if (REAL.on) {
+    const tier = tierOf(S.amt), you = S.amt >= MIN_HOLD ? S.amt * WEIGHT[Math.max(0, tier)] : 0, card = Math.max(0, tier);
+    return { tier, card, hours: you > 0 ? (REAL.gpuHDay * you) / (REAL.weight + you) / FACTOR[card] : 0 };
+  }
   const vol = num($("#aVol").value), fee = num($("#aFee").value) / 100, price = Math.max(0.01, num($("#aGpu").value));
   const held = Math.min(100, num($("#aHeld").value)) / 100;
   const pool = (vol * fee) / price; // 24 GB card-hours a day
@@ -125,9 +135,10 @@ function setSlider() {
 function render() {
   const r = calc(), c = CARD[r.card];
   const h = r.hours;
-  const txt = h <= 0 ? "0" : h >= 24 ? "24" : h >= 10 ? fmt(h, 0) : fmt(h, 1);
+  const txt = r.wait ? "–" : h <= 0 ? "0" : h >= 24 ? "24" : h >= 10 ? fmt(h, 0) : fmt(h, 1);
+  hoursEl.classList.toggle("wait", !!r.wait);
   if (introDone || reduce) odo(hoursEl, txt);
-  $("#hoursSr").textContent = h <= 0 ? "no" : txt;
+  $("#hoursSr").textContent = r.wait ? "some" : h <= 0 ? "no" : txt;
   $("#gbWord").textContent = c.gb;
   $("#gbA").textContent = c.gb.startsWith("8") ? "an" : "a";
   $("#why").textContent = r.card > 0 ? `${c.gb.startsWith("8") ? "An" : "A"} ${c.gb} card spends charge ${FACTOR[r.card]}× as fast as 24 GB.` : r.tier < 0 ? "" : "Charge is counted in 24 GB card hours.";
@@ -213,7 +224,7 @@ function drawLeaders(animate) {
   svg.getBoundingClientRect();
   setTimeout(() => svg.classList.add("drawn"), 420);
 }
-let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { clipBand(); drawLeaders(false); placePin(calc().tier); if (!splitting) { stripsReady = false; strips.innerHTML = ""; prebuild(); } }, 120); });
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { fitAmt(); clipBand(); drawLeaders(false); placePin(calc().tier); if (!splitting) { stripsReady = false; strips.innerHTML = ""; prebuild(); } }, 120); });
 
 // inputs
 amt.addEventListener("input", () => {
@@ -239,6 +250,7 @@ asBtn.addEventListener("click", () => asOpen(asPanel.hidden));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !asPanel.hidden) { asOpen(false); asBtn.focus(); } });
 document.addEventListener("click", (e) => { if (!asPanel.hidden && !e.target.closest(".assume")) asOpen(false); });
 $$("#asPanel input").forEach((i) => i.addEventListener("input", () => {
+  if (REAL.on) return;
   $("#asSum").textContent = `$${short(num($("#aVol").value))} daily volume, ${fmt(num($("#aFee").value), 2)}% fees, $${fmt(num($("#aGpu").value), 2)} a GPU hour, ${fmt(num($("#aHeld").value))}% held by\u00a0others`;
   render();
 }));
@@ -251,7 +263,7 @@ setInterval(() => {
   if (el === 0) { bar.style.transition = "none"; bar.style.setProperty("--f", 0); bar.offsetWidth; bar.style.transition = ""; }
   else bar.style.setProperty("--f", (el / 60).toFixed(3));
   const s = Math.round(rate * ((performance.now() - opened) / 1000));
-  $("#coSince").textContent = rate > 0 ? `${Math.floor(s / 60)} m ${String(s % 60).padStart(2, "0")} s` : "Nothing yet";
+  $("#coSince").textContent = !REAL.known ? "Checking" : rate > 0 ? `${Math.floor(s / 60)} m ${String(s % 60).padStart(2, "0")} s` : "Nothing yet";
 }, 1000);
 
 // a little depth: the card and the number move apart under the pointer
@@ -271,10 +283,27 @@ if (!reduce && matchMedia("(pointer: fine)").matches) {
   }
 }
 
+// the line under the hero: the example's assumptions before launch, the real pace after, and honest words in between
+const EXAMPLE_NOTE = $("#amtNote").innerHTML;
+function heroNote(late) {
+  const n = $("#amtNote");
+  if (REAL.known && !REAL.on) { n.innerHTML = EXAMPLE_NOTE; asBtn.hidden = false; return; }
+  if (!asPanel.hidden) asOpen(false);
+  asBtn.hidden = true;
+  n.textContent = !REAL.known ? "Checking the live numbers."
+    : late ? `Last real numbers, from ${ago(late)}. The engine can't be reached right now.`
+    : REAL.usd > 0
+      ? `Live, at the pace of the last ${REAL.minutes >= 60 ? "hour" : `${REAL.minutes} minutes`}: $${fmt(REAL.usd, REAL.usd < 100 ? 2 : 0)} of creator fees, ${fmt(REAL.holders)} ${REAL.holders === 1 ? "wallet" : "wallets"} charging. It moves with every trade.`
+      : "Live. The number starts moving with the first trades.";
+}
+
 // intro: the number rolls up from zero, the card slides in and settles, the callouts draw to it
 async function intro() {
   setSlider(); fitAmt();
   await Promise.race([document.fonts.ready, wait(1200)]);
+  await Promise.race([firstLook, wait(1500)]); // know whether the coin is live before the number rolls, so no example flashes by
+  if (!REAL.known) heroNote();
+  $("#amtNote").removeAttribute("data-wait");
   if (reduce) { introDone = true; render(); $$(".co").forEach((c) => c.classList.add("in")); drawLeaders(false); return; }
   odo(hoursEl, "0.0", { from: false });
   render();
@@ -374,7 +403,7 @@ function tipTo([d, h]) {
   const day = heatVals.slice(d * 24, d * 24 + 24).reduce((a, b) => a + b, 0), v = heatVals[d * 24 + h];
   $("#tipH").textContent = `${DAYS[d]} ${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
   $("#tipV").textContent = `+${fmt(v, 2)} h`;
-  $("#tipS").textContent = `${fmt((v / day) * 100, 1)}% of ${DAYL[d]}`;
+  $("#tipS").textContent = `${fmt(day > 0 ? (v / day) * 100 : 0, 1)}% of ${DAYL[d]}`;
   const H = $(".heat").getBoundingClientRect(), c = cell.getBoundingClientRect();
   const tw = tip.offsetWidth, th = tip.offsetHeight;
   const x = Math.max(0, Math.min(H.width - tw, c.left - H.left + c.width / 2 - tw / 2));
@@ -458,7 +487,7 @@ async function split() {
   splitting = true;
   if (!stripsReady) placeStrips();
   ticket.classList.add("split");
-  holdN.textContent = "Half rents the card. Half is bought back and burned. In the app, both get a Solscan link.";
+  holdN.textContent = "Half rents the card. Half buys $VRAM and burns it, and the burn posts here with its Solscan link.";
   const parts = $$(":scope > div", strips);
   splitAnims = parts.map((p, i) => p.animate([
     { transform: "none", opacity: 1 },
@@ -546,6 +575,7 @@ function showLaunch({ contract, x } = {}) {
   if (x && /^https:\/\//.test(x)) ["#caX", "#footX"].forEach((s) => { const a = $(s); a.href = x; a.hidden = false; });
   if (!contract || CA) return;
   CA = contract;
+  loadLive(); // live now: the example leaves the page at once
   $("#caAddr").textContent = CA;
   $("#caSt").innerHTML = '<i class="dot on"></i>Live on pump.fun';
   const scan = $("#caScan"); scan.href = `https://solscan.io/token/${CA}`; scan.classList.remove("is-off"); scan.removeAttribute("aria-disabled");
@@ -582,13 +612,18 @@ function liveLabel() {
 }
 setInterval(liveLabel, 1000);
 const seenRows = new Set();
-let firstRows = true;
+let firstRows = true, again = 0;
 async function loadLive() {
   try {
     const [st, lg] = await Promise.all([fetch(API + "/api/stats").then((r) => r.json()), fetch(API + "/api/log").then((r) => r.json())]);
     const t = lg.totals || {};
     LIVE.at = Date.now(); LIVE.down = false; LIVE.live = !!st.live; liveLabel();
-    if (st.live && st.held > 0) { $("#aHeld").value = fmt(Math.min(100, (st.held / SUPPLY) * 100), 1); render(); }
+    if (st.live) {
+      Object.assign(REAL, { on: true, known: true, gpuHDay: (st.pace?.gpuHPerHour || 0) * 24, weight: st.weight || 0, usd: st.pace?.feesUsd || 0, minutes: st.pace?.minutes || 0, holders: st.holders || 0 });
+      heroNote();
+      try { if (st.mint) localStorage.setItem(SAVED, JSON.stringify({ at: LIVE.at, real: REAL, mint: st.mint, x: st.x })); } catch { /* private window */ }
+      render();
+    } else if (!REAL.known) { REAL.known = true; try { localStorage.removeItem(SAVED); } catch { /* private window */ } heroNote(); render(); }
     const d = (n) => ({ minimumFractionDigits: n, maximumFractionDigits: n });
     roll($("#tSess"), t.sessions || 0, d(0));
     roll($("#tGpu"), +(t.gpuH || 0).toFixed(1), d(1));
@@ -630,11 +665,18 @@ async function loadLive() {
       });
     }
     firstRows = false;
-  } catch { /* engine not reachable: the page keeps its Example and empty states, and a live ledger says so */ LIVE.down = true; liveLabel(); }
+  } catch { // engine not reachable: the last real numbers stay, never the example, and it asks again soon
+    LIVE.down = true; liveLabel();
+    if (!REAL.known) try {
+      const o = JSON.parse(localStorage.getItem(SAVED) || "null");
+      if (o?.real?.on) { Object.assign(REAL, o.real); LIVE.live = true; LIVE.at = o.at; liveLabel(); heroNote(o.at); render(); showLaunch({ contract: o.mint, x: o.x }); }
+    } catch { /* nothing saved */ }
+    clearTimeout(again); again = setTimeout(loadLive, 10000);
+  }
 }
 
 /* ---------------- go ---------------- */
 go(0);
+const firstLook = loadLive();
 intro();
-loadLive();
 setInterval(loadLive, 60000);
