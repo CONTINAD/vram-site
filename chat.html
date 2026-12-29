@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://vram-production.up.railway.app; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A shared chat · $VRAM</title>
+<meta name="description" content="A chat somebody had with the AI on their own card, shared as a page.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0B0B0C">
+<meta property="og:title" content="A chat with a $VRAM machine">
+<meta property="og:image" content="https://usevram.fun/art/share-v2.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="art/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="art/touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app-v2.css?v=8">
+<link rel="stylesheet" href="css/app-more.css?v=8">
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to the chat</a>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="./" aria-label="VRAM home"><img src="art/logo.svg" alt="" width="28" height="28"><span>VRAM</span></a>
+    <div class="nav-r"><a class="btn line sm" href="./">What is this?</a></div>
+  </div>
+</header>
+<main class="app-main" id="main">
+  <article class="sh wrap" id="sh" aria-busy="true">
+    <header class="sh-l">
+      <h1 id="shT">Opening the chat</h1>
+      <p class="v-p" id="shP"></p>
+      <a class="btn ink" id="shGo" hidden>Continue on your own card</a>
+      <p class="v-note" id="shN" hidden>You get your own copy. To go on with it you need $VRAM or bought hours.</p>
+    </header>
+    <div class="sh-r live" id="shR"></div>
+  </article>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="js/chat.js?v=2"></script>
+</body>
+</html>

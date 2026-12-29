@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://vram-production.up.railway.app; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>$VRAM · your bag is a graphics card</title>
 <meta name="description" content="Hold $VRAM and it charges time on a real GPU every minute. Hold more and you get a bigger card with a bigger model. Creator fees pay for the cards.">
@@ -22,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="art/cards/card-1-front.webp" fetchpriority="high">
-<link rel="stylesheet" href="css/landing.css?v=12">
+<link rel="stylesheet" href="css/landing.css?v=13">
 <script src="js/js-on.js"></script>
 </head>
 <body>
@@ -35,7 +36,7 @@
       <a href="#story">How it works</a><a href="#levels">Levels</a><a href="#buy">Buy time</a><a href="#proof">Proof</a><a href="#rules">Rules</a>
     </nav>
     <div class="nav-r">
-      <span class="ca-state" data-ca-short><span>Launching on pump.fun</span></span>
+      <span class="ca-state" data-ca-short><span class="ex">Launching on pump.fun</span><span class="re">Checking</span></span>
       <a class="btn ink sm" href="app.html">Open the app</a>
     </div>
   </div>
@@ -104,7 +105,7 @@
   </div>
 </section>
 
-<!-- STORY: five words drive one window, autoplaying with Pause -->
+<!-- STORY: five words drive one window, autoplaying with Pause. class ex = example, there only until the coin is live; class re = what stands there instead -->
 <section class="story" id="story" aria-labelledby="storyH">
   <div class="wrap">
     <h2 id="storyH" class="sr">How it works, step by step</h2>
@@ -121,14 +122,14 @@
         <div class="win-top">
           <span class="win-brand"><img src="art/logo.svg" alt="" width="18" height="18">Workspace</span>
           <span class="win-cap" id="winCap">Your wallet</span>
-          <span class="tag">Walkthrough</span>
+          <span class="tag ex">Walkthrough</span><span class="tag re">How it works</span>
           <button type="button" class="pp" id="pp" aria-label="Pause the steps"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M5 3.5v9M11 3.5v9"/><path class="i-play" d="M5 3.2v9.6L12.6 8z"/></svg><span>Pause</span></button>
         </div>
 
         <!-- 1 hold -->
         <div class="st st0 on" id="st0" role="tabpanel" aria-labelledby="w0">
           <div class="wallet">
-            <span class="lbl">Wallet 7xKq…3Fd2</span>
+            <span class="lbl ex">Wallet 7xKq…3Fd2</span><span class="lbl re">Your wallet, with the amount above</span>
             <b class="w-bal"><span id="wBal">2,000,000</span> <small>$VRAM</small></b>
             <ul class="w-rows">
               <li><span>Locked</span><b>Nothing</b></li>
@@ -136,14 +137,15 @@
               <li><span>Read from the chain</span><b>Every 60 s</b></li>
               <li><span>Level</span><b id="wLevel">2 · 48 GB card</b></li>
             </ul>
-            <div class="w-next"><span>Next chain read</span><b id="wNext">in 60 s</b><i class="w-next-bar"><i id="wNextBar"></i></i></div>
+            <div class="w-next ex"><span>Next chain read</span><b id="wNext">in 60 s</b><i class="w-next-bar"><i id="wNextBar"></i></i></div>
+            <div class="w-next re"><span>Last chain read</span><b id="wLast">Checking</b></div>
           </div>
           <div class="sign">
             <span class="lbl">Sign in</span>
             <p class="sign-h">VRAM wants you to sign a&nbsp;message</p>
             <pre class="sign-msg">Sign in to VRAM
-Wallet: 7xKq…3Fd2
-Nonce: 8f2c41a9
+Wallet: <span class="ex">7xKq…3Fd2</span><span class="re">your address</span>
+Nonce: <span class="ex">8f2c41a9</span><span class="re">a new one each time</span>
 Issued: when you press Sign</pre>
             <p class="sign-n">A signed message is not a transaction. No SOL or $VRAM moves.</p>
             <span class="fake-btn">Sign message</span>
@@ -153,15 +155,16 @@ Issued: when you press Sign</pre>
         <!-- 2 charge -->
         <div class="st st1" id="st1" role="tabpanel" aria-labelledby="w1" hidden>
           <div class="heat">
-            <div class="heat-h"><span class="lbl">Your charge by hour, this week</span><span class="heat-l"><i></i><i></i><i></i><i></i> More</span></div>
+            <div class="heat-h"><span class="lbl ex">Your charge by hour, this week</span><span class="lbl re">Charge handed out by hour, last 7 days</span><span class="heat-l"><i></i><i></i><i></i><i></i> More</span></div>
             <div class="heat-grid" id="heat"></div>
             <div class="heat-x"><span>Midnight</span><span>6 am</span><span>Noon</span><span>6 pm</span></div>
             <div class="tip" id="tip"><span id="tipH">Thu 8 pm</span><b id="tipV">+0.21 h</b><span id="tipS">8.4% of Thursday</span></div>
           </div>
           <div class="act">
-            <div class="act-n"><span class="lbl">Charge ready</span><b class="act-big"><span id="actH">23.8</span> h</b></div>
-            <p>on the <span id="actCard">48 GB</span> card. Unused charge keeps <span id="actKeep">10</span> days.</p>
-            <div class="act-btns"><span class="fake-btn line">Buy hours</span><span class="fake-btn">Start card</span></div>
+            <div class="act-n"><span class="lbl ex">Charge ready</span><span class="lbl re">Handed out, last 24 hours</span><b class="act-big"><span id="actH">0</span> h</b></div>
+            <p class="re">of time on a 24 GB card, split between everybody by what they hold.</p>
+            <p class="ex">on the <span id="actCard">48 GB</span> card. Unused charge keeps <span id="actKeep">10</span> days.</p>
+            <div class="act-btns ex"><span class="fake-btn line">Buy hours</span><span class="fake-btn">Start card</span></div>
           </div>
         </div>
 
@@ -177,11 +180,11 @@ Issued: when you press Sign</pre>
             </div>
           </div>
           <div class="term">
-            <div class="term-top"><span>vram start</span><em id="termT">0:00</em></div>
+            <div class="term-top"><span>vram start</span><em id="termT" class="ex">0:00</em><em id="termR" class="re">4-9 min</em></div>
             <ul class="log" id="bootLog">
               <li><i class="ck"></i><span id="blW">Wallet read, level 2</span></li>
               <li><i class="ck"></i><span id="bl0">Card found, A40 class</span></li>
-              <li><i class="ck"></i><span>Workspace restored, 1.2 GB</span></li>
+              <li><i class="ck"></i><span>Workspace restored<span class="ex">, 1.2 GB</span></span></li>
               <li class="pull"><i class="ck"></i><span id="bl1">Pulling Qwen4 35B</span><em id="blPct">0%</em></li>
               <li><i class="ck"></i><span id="bl2">Qwen4 35B on the card</span></li>
               <li><i class="ck"></i><span>Runs 100% on the GPU</span></li>
@@ -192,7 +195,21 @@ Issued: when you press Sign</pre>
 
         <!-- 4 ask -->
         <div class="st st3" id="st3" role="tabpanel" aria-labelledby="w3" hidden>
-          <div class="chat">
+          <div class="chat re">
+            <span class="lbl">What you can ask for</span>
+            <div class="tool in"><i class="ck"></i><span>Questions about your files</span><em>Attach them</em></div>
+            <div class="tool in"><i class="ck"></i><span>Python that really runs</span><em>On your card</em></div>
+            <div class="tool in"><i class="ck"></i><span>Files it makes for you</span><em>Download them</em></div>
+            <div class="tool in"><i class="ck"></i><span>Your own apps</span><em>With a key</em></div>
+          </div>
+          <div class="re">
+            <ul class="w-rows">
+              <li><span>Model</span><b id="askModel">Qwen4 35B</b></li>
+              <li><span>Runs on</span><b>Your card</b></li>
+              <li><span>Chats</span><b>Kept encrypted</b></li>
+            </ul>
+          </div>
+          <div class="chat ex">
             <div class="q"><span class="file">whitepaper.pdf · 14 pages</span><p>Does the token math in this add up?</p></div>
             <div class="tool" id="tool"><i class="ck"></i><span>Read whitepaper.pdf</span><em>14 pages</em></div>
             <div class="tool" id="tool2"><i class="ck"></i><span>Ran Python on the card</span><em>0.6 s</em></div>
@@ -200,7 +217,7 @@ Issued: when you press Sign</pre>
             <p class="a" id="ans"></p>
             <div class="cites" id="cites"><span>Page 4 · Token table</span><span>Page 9 · Team vesting</span></div>
           </div>
-          <div class="out" id="out">
+          <div class="out ex" id="out">
             <div class="out-h"><span>supply.py</span><em id="outS">output</em></div>
             <pre><span style="--i:0;--w:58%">team (table)   12.0%</span>
 <span class="bad" style="--i:1;--w:52%">team (text)    15.0%</span>
@@ -217,18 +234,25 @@ Issued: when you press Sign</pre>
           <div class="save">
             <div class="stamp" id="stamp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path class="shackle" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><b>Saved</b></div>
             <p class="save-h">Charge used up. The card stopped, and your work is kept.</p>
-            <div class="mem small">
+            <div class="mem small ex">
               <div class="mem-h"><span class="lbl">/work</span><span><b>1.2</b> of <span id="saveCap">2</span> GB</span></div>
               <div class="mem-bar"><i style="--f:.6"></i></div>
             </div>
             <ul class="w-rows">
               <li><span>Encrypted under</span><b>Your wallet</b></li>
+              <li class="re"><span>Room for it</span><b id="saveRoom">2 GB</b></li>
               <li><span>Next start</span><b>Everything comes back</b></li>
             </ul>
           </div>
           <div class="tree" id="tree">
-            <div class="tree-h"><span>/work</span><em>1.2 GB</em></div>
-            <ul>
+            <div class="tree-h"><span class="ex">/work</span><em class="ex">1.2 GB</em><span class="re">What comes back</span></div>
+            <ul class="re">
+              <li><span>/work</span><em>Packed up and kept</em></li>
+              <li><span>chats</span><em>Kept</em></li>
+              <li><span>your files</span><em>Kept</em></li>
+              <li class="skip-row"><span>model files</span><em>Not saved, re-downloaded</em></li>
+            </ul>
+            <ul class="ex">
               <li><span>chats/</span><em>14 chats</em></li>
               <li><span>data/</span><em>1.1 GB</em></li>
               <li><span>whitepaper.pdf</span><em>2.1 MB</em></li>
@@ -287,7 +311,7 @@ Issued: when you press Sign</pre>
       <div class="pr" role="row"><span role="rowheader">Bought hours</span><span role="cell">Full price</span><span role="cell">10% off</span><span role="cell">20% off</span><span role="cell">30% off</span></div>
       <div class="pr" role="row"><span role="rowheader">When cards are busy</span><span role="cell">Queue</span><span role="cell">Queue</span><span role="cell">Starts first</span><span role="cell">Starts first</span></div>
     </div>
-    <p class="lv-note">Bigger cards spend charge at 2×, 6× and 12× a 24 GB hour.</p>
+    <p class="lv-note">Bigger cards spend charge at 2×, 6× and 12× a 24 GB hour. Your own apps can use it too.</p>
   </div>
 </section>
 
@@ -306,8 +330,8 @@ Issued: when you press Sign</pre>
         <div class="t-perf"></div>
         <div class="t-half t-r" id="tR">
           <span class="tag">0.5 SOL</span>
-          <b>Buys $VRAM and burns it</b>
-          <span>Burned on chain</span>
+          <b>Set aside to burn</b>
+          <span>Buys $VRAM, burned on chain</span>
           <img class="t-art t-tok" src="art/token.webp" alt="" width="480" height="394" decoding="async">
         </div>
         <div class="t-strips" id="strips"></div>
@@ -322,10 +346,10 @@ Issued: when you press Sign</pre>
       <div class="prices">
         <span class="lbl">One hour on</span>
         <ol id="prices">
-          <li><span>24 GB</span><span>Anyone</span><b>Set at launch</b></li>
-          <li><span>48 GB</span><span>Level 2 and up</span><b>Set at launch</b></li>
-          <li><span>80 GB</span><span>Level 3 and up</span><b>Set at launch</b></li>
-          <li><span>2 × 80 GB</span><span>Level 4</span><b>Set at launch</b></li>
+          <li><span>24 GB</span><span>Anyone</span><b><span class="ex">Set at launch</span><span class="re">–</span></b></li>
+          <li><span>48 GB</span><span>Level 2 and up</span><b><span class="ex">Set at launch</span><span class="re">–</span></b></li>
+          <li><span>80 GB</span><span>Level 3 and up</span><b><span class="ex">Set at launch</span><span class="re">–</span></b></li>
+          <li><span>2 × 80 GB</span><span>Level 4</span><b><span class="ex">Set at launch</span><span class="re">–</span></b></li>
         </ol>
         <p>Card cost × 2, in SOL. Levels 2 to 4 pay 10, 20 or 30% less, and less of it burns. Bought hours keep 90 days.</p>
       </div>
@@ -351,14 +375,14 @@ Issued: when you press Sign</pre>
       <ol class="pads">
         <li><i></i><b>Trades and top-ups</b><span>Anyone trades or buys hours</span></li>
         <li><i></i><b>Creator fees</b><span>Each claim is a Solscan link</span></li>
-        <li><i></i><b>Treasury</b><span>Public wallet, posted at launch</span></li>
+        <li><i></i><b>Treasury</b><span><span class="ex">Public wallet, posted at launch</span><span class="re" id="padT">Public wallet</span></span></li>
         <li><i></i><b>GPU cloud</b><span>Cards rented by the hour</span></li>
         <li><i></i><b>Your card</b><span>Your share, every 5 minutes</span></li>
       </ol>
     </div>
 
     <div class="ledger">
-      <div class="lg-head"><span class="lbl">Rig log</span><span class="lg-live" id="lgLive">Starts at launch</span></div>
+      <div class="lg-head"><span class="lbl">Rig log</span><span class="lg-live" id="lgLive"><span class="ex">Starts at launch</span><span class="re">Checking</span></span></div>
       <div class="table" role="table" aria-label="Rig log">
         <div class="tr th" role="row"><span role="columnheader">When</span><span role="columnheader">Wallet</span><span role="columnheader">Card</span><span role="columnheader">What</span><span role="columnheader">Minutes</span><span role="columnheader">Cost</span><span role="columnheader">Machine or tx</span></div>
         <div class="tr empty" role="row" id="logEmpty"><span role="cell">Nothing has run yet. Each session posts here with the cloud’s machine ID.</span></div>
@@ -366,7 +390,7 @@ Issued: when you press Sign</pre>
       <div class="totals">
         <span><b id="tSess">0</b>sessions</span><span><b id="tGpu">0.0</b>GPU hours used</span><span><b id="tPaid">$0.00</b>paid to the GPU cloud</span><span><b id="tClaims">0</b>fee claims</span><span><b id="tBurns">0</b>burns</span>
       </div>
-      <div class="receipt" id="receipt"><span class="lbl">Last receipt</span><code id="rcptSig">First receipt posts at launch</code><a class="verify is-off" id="rcptLink" aria-disabled="true" target="_blank" rel="noopener">Verify on Solscan</a></div>
+      <div class="receipt" id="receipt"><span class="lbl">Last receipt</span><code id="rcptSig"><span class="ex">First receipt posts at launch</span><span class="re">None yet</span></code><a class="verify is-off" id="rcptLink" aria-disabled="true" target="_blank" rel="noopener">Verify on Solscan</a></div>
     </div>
   </div>
 </section>
@@ -386,7 +410,7 @@ Issued: when you press Sign</pre>
       <div><dt>Charge</dt><dd>Tokens × minutes held × level weight. The curve, pool, treasury and creator wallet never charge.</dd></div>
       <div><dt>If you sell</dt><dd>Charge stops growing. What you charged stays yours.</dd></div>
       <div><dt>Sign-in</dt><dd>A message, never a transaction. Paying for hours is the only one.</dd></div>
-      <div><dt>Bought hours</dt><dd>Kept 90 days. The card’s cost is paid first. The rest buys $VRAM and burns it: half at full price, 44, 38 or 29% at levels 2 to 4.</dd></div>
+      <div><dt>Bought hours</dt><dd>Kept 90 days. The card’s cost is paid first. The rest is set aside to buy $VRAM and burn it: half at full price, 44, 38 or 29% at levels 2 to 4.</dd></div>
     </dl>
   </div>
 </section>
@@ -404,8 +428,8 @@ Issued: when you press Sign</pre>
         </div>
       </div>
       <div class="ca-panel" id="caPanel">
-        <div class="ca-top"><span class="lbl">Contract</span><span class="ca-st" id="caSt">Launching on pump.fun</span></div>
-        <code id="caAddr">Posted here the minute it’s live</code>
+        <div class="ca-top"><span class="lbl">Contract</span><span class="ca-st" id="caSt"><span class="ex">Launching on pump.fun</span><span class="re">Checking</span></span></div>
+        <code id="caAddr"><span class="ex">Posted here the minute it’s live</span><span class="re">–</span></code>
         <div class="ca-btns">
           <button type="button" class="btn paper sm" id="caCopy" disabled>Copy</button>
           <a class="btn ghost sm is-off" id="caScan" aria-disabled="true" target="_blank" rel="noopener">Solscan</a>
@@ -427,6 +451,6 @@ Issued: when you press Sign</pre>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/landing.js?v=9" type="module"></script>
+<script src="js/landing.js?v=11" type="module"></script>
 </body>
 </html>

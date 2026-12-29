@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://vram-production.up.railway.app https://auth.privy.io https://*.rpc.privy.systems; frame-src https://auth.privy.io https://challenges.cloudflare.com; child-src https://auth.privy.io; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Your machine · $VRAM</title>
-<meta name="description" content="Sign in with a wallet, email or Google, see your charge, and start an AI of your own on a real GPU.">
+<meta name="description" content="Sign in, see your charge, and start an AI of your own on a real GPU.">
 <meta name="theme-color" content="#0B0B0C">
 <meta property="og:title" content="$VRAM · your own AI on real GPUs">
 <meta property="og:image" content="https://usevram.fun/art/share-v2.png">
@@ -14,7 +15,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app-v2.css?v=7">
+<link rel="stylesheet" href="css/app-v2.css?v=9">
+<link rel="stylesheet" href="css/app-more.css?v=9">
+<script src="js/first.js"></script>
 </head>
 <body class="app">
 <a class="skip" href="#main">Skip to your machine</a>
@@ -25,7 +28,7 @@
       <a href="./#story">How it works</a><a href="./#levels">Levels</a><a href="./#buy">Buy time</a><a href="./#proof">Proof</a><a href="./#rules">Rules</a>
     </nav>
     <div class="nav-r">
-      <span class="ca-state" id="navCa"><i class="dot"></i>Launching on pump.fun</span>
+      <span class="ca-state" id="navCa"><i class="dot"></i>Checking</span>
       <button class="btn ink sm" type="button" id="walletBtn">Connect</button>
     </div>
   </div>
@@ -36,7 +39,8 @@
   <section class="gate wrap" id="gate" aria-labelledby="gateH">
     <div class="gate-copy">
       <span class="tag">App</span>
-      <h1 id="gateH">Sign in to your card.</h1>
+      <p class="gate-gift" id="gateGift" hidden></p>
+      <h1 id="gateH" tabindex="-1">Sign in to your card.</h1>
       <p class="lede">Hold <b>$VRAM</b> and you get a real GPU with your own AI on it. The more you hold, the bigger the card and the smarter the model.</p>
 
       <div class="gate-card" id="gateCard">
@@ -45,9 +49,9 @@
           <div class="gate-act">
             <div class="gate-btns">
               <button class="btn ink big-btn" type="button" id="signIn">Connect wallet</button>
-              <button class="btn line big-btn" type="button" id="mailIn" disabled aria-describedby="mailNote">Continue with email or Google</button>
+              <button class="btn line big-btn" type="button" id="mailIn" disabled aria-describedby="mailNote" style="color:transparent">Continue with email</button>
             </div>
-            <p class="gate-note" id="mailNote">Checking if email sign-in is on.</p>
+            <p class="gate-note" id="mailNote" style="visibility:hidden">Checking if email sign-in is on.</p>
             <p class="gate-note">A wallet signs a message, never a transaction. You stay signed in on this device for 30 days.</p>
             <div class="ways">
               <button type="button" class="way" id="wayProve"><b>Prove it without connecting</b><small>Send a tiny transfer from any wallet app</small><span aria-hidden="true">&rarr;</span></button>
@@ -89,10 +93,13 @@
     </figure>
   </section>
 
-  <!-- signed in -->
-  <section class="dash wrap" id="dash" hidden aria-label="Your machine">
+  <!-- signed in: which part of the app you're in, and when its numbers were read -->
+  <div class="app-top wrap" id="appTop" hidden>
+    <nav class="views" id="views" aria-label="App"><a href="#machine">Your machine</a><a href="#anywhere">Use it anywhere</a><a href="#give">Give charge</a></nav>
     <p class="live-st" id="liveSt"><i class="dot wait" id="liveDot"></i><span id="liveTxt">Reading your wallet</span></p>
-    <div class="col col-a">
+  </div>
+
+  <section class="dash wrap" id="dash" hidden aria-label="Your machine">
     <div class="pre" id="preLaunch" hidden><i class="dot"></i><span>Charging starts the minute the coin is live. Your wallet is signed in and ready.</span></div>
     <div class="guest-bar" id="guestBar" hidden>
       <div class="gb-l">
@@ -106,21 +113,54 @@
       </div>
     </div>
 
-    <div class="tiles">
-      <div class="tile big-tile">
-        <span class="t-l">Your charge <span class="tag t-flag">Out of charge</span></span>
-        <span class="t-big"><span id="chH">0</span><small id="chUnit">hours on the 24 GB card</small></span>
-        <div class="meter" id="meter" aria-hidden="true"></div>
-        <div class="m-key" id="mKey"><span class="k-e"><i></i>Earned <b id="kE">0 h</b></span><span class="k-b" id="kBw" hidden><i></i>Bought <b id="kB">0 h</b></span><span class="k-n" id="kN">1 cell = 1 h</span></div>
-        <span class="t-s" id="chConv"></span><span class="t-s" id="chExp"></span><span class="t-s" id="chNext"></span>
+    <!-- the card you use: off, waking up. Running, it becomes the strip (#mach) above the chat -->
+    <div class="yc" id="yc">
+      <div class="yc-l">
+        <h1 class="yc-h" id="ycH">Your card is off.</h1>
+        <div class="yc-n" id="ycN"><span id="chH">0</span><b id="ycW" hidden></b></div>
+        <p class="yc-u" id="chUnit">hours on the 24 GB card</p>
+        <p class="yc-r" id="resume" hidden><span id="rsP"></span> <button type="button" class="link" id="rsDl">Download it</button></p>
+        <div class="yc-act">
+          <button class="btn ink big-btn" type="button" id="startBtn" disabled>Start my AI</button>
+          <button class="link" type="button" id="pickBtn" aria-expanded="false" aria-controls="launch">Another card or model</button>
+          <button class="btn line big-btn" type="button" id="wakeStop" hidden>Stop it</button>
+          <p class="v-note" id="leastP" hidden></p>
+        </div>
+        <div class="launch" id="launch" hidden>
+          <p class="lx-l">Card</p>
+          <div class="cards-pick" role="radiogroup" aria-label="Card" id="cardPick"></div>
+          <p class="v-note" id="startHint">&nbsp;</p>
+          <p class="lx-l" id="mpickL">Model</p>
+          <div class="models" role="radiogroup" aria-label="Model" id="modelPick"></div>
+          <div class="lx-tpl">
+            <p class="lx-l">What to run</p>
+            <div class="tpl" role="radiogroup" aria-label="What to run">
+              <button type="button" role="radio" aria-checked="true" data-tpl="workspace"><b>Your AI</b><small>Chat, files, runs code</small></button>
+              <button type="button" role="radio" aria-checked="false" data-tpl="jupyter"><b>Jupyter</b><small>Notebooks with CUDA</small></button>
+              <button type="button" role="radio" aria-checked="false" data-tpl="ssh"><b>SSH</b><small>A bare Linux box</small></button>
+            </div>
+            <p class="v-note" id="tplInfo"></p>
+            <label class="sshk" id="sshK" hidden><span>Your SSH public key</span><textarea id="sshKey" rows="3" placeholder="ssh-ed25519 AAAA… you@laptop" spellcheck="false"></textarea></label>
+          </div>
+        </div>
+        <p class="yc-line" id="ycLine"><span id="ycHeld"><b id="held">0</b> $VRAM held</span><span id="tierName"></span><span id="ycShare"><b id="share">0%</b> of every round's charge is yours</span><button type="button" class="link" id="ycDet" aria-expanded="false" aria-controls="ycMore">Details</button></p>
+        <dl class="yc-more" id="ycMore" hidden>
+          <div><dt>Charge</dt><dd><span class="yc-k" id="kEw">Earned <b id="kE">0 h</b></span><span class="yc-k" id="kGw" hidden>Given to you <b id="kG">0 h</b></span><span class="yc-k" id="kBw" hidden>Bought <b id="kB">0 h</b></span><span id="chConv"></span></dd></div>
+          <div><dt>Lasts</dt><dd id="chExp"></dd></div>
+          <div><dt>Next</dt><dd id="chNext"></dd></div>
+          <div><dt>Your level</dt><dd id="perksRow"></dd></div>
+          <div><dt>Next level</dt><dd><span id="tierHint">-</span><div class="tbar" aria-hidden="true"><i id="tierBar"></i></div></dd></div>
+        </dl>
       </div>
-      <div class="tile hold-tile"><span class="t-l">You hold</span><b class="t-num" id="held">0</b><span class="t-s" id="heldHint">$VRAM in this wallet</span><img class="t-art" src="art/token.webp" alt="" width="480" height="394" decoding="async"></div>
-      <div class="tile tier-tile"><span class="t-l">Your card</span><b class="t-num" id="tierName">-</b><span class="t-s" id="tierHint">-</span><div class="tbar" aria-hidden="true"><i id="tierBar"></i></div><i class="t-art t-card" aria-hidden="true"></i></div>
-      <div class="tile pool-tile"><span class="t-l">Right now</span><b class="t-num" id="share">0%</b><span class="t-s">of the fees become your GPU time</span></div>
+      <figure class="gf yc-f" id="ycFig" aria-hidden="true">
+        <div class="gf-card vc wait" id="ycCard" data-c="0"><img src="art/cards/card-0.webp" alt="" width="1600" height="934" decoding="async"><i class="fan f0"><i></i></i><i class="fan f1"><i></i></i></div>
+        <svg class="ga-lines" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="ycP1"/><path id="ycP2"/></svg>
+        <i class="ga-pt" id="ycD1"></i><i class="ga-pt" id="ycD2"></i>
+        <div class="co gf-a"><span class="tag" id="ycMt">Model on the card</span><b id="ycM">-</b><span class="co-sub" id="ycMs">Chats, reads files, runs code.</span></div>
+        <div class="co gf-b"><span class="tag" id="ycT">Charge on the card</span><div class="chips" id="ycChips"></div><ol class="boot" id="boot" hidden><li data-k="card">Card</li><li data-k="boot">Boot</li><li data-k="model">Model</li><li data-k="ready">Ready</li></ol><span class="co-sub" id="ycU"></span></div>
+      </figure>
+      <p class="sr" id="ycSay" role="status"></p>
     </div>
-
-    <!-- perks of your level -->
-    <div class="perks-row" id="perksRow" aria-label="What your holding gets you"></div>
 
     <!-- no $VRAM yet: where to get it, honest until the contract exists -->
     <div class="getv" id="getVram">
@@ -130,8 +170,8 @@
         <span class="gv-p">Your tokens stay in your wallet. The app reads the balance from the chain. Until then you can buy hours on the 24 GB card below.</span>
       </div>
       <div class="gv-ca">
-        <div class="gv-top"><span class="gv-k">Contract</span><span class="gv-st" id="gvSt"><i class="dot"></i>Launching on pump.fun</span></div>
-        <code id="gvAddr">Posted here the minute it's live</code>
+        <div class="gv-top"><span class="gv-k">Contract</span><span class="gv-st" id="gvSt"><i class="dot"></i>Checking</span></div>
+        <code id="gvAddr">–</code>
         <div class="gv-btns">
           <button type="button" class="btn line sm" id="gvCopy" disabled>Copy</button>
           <a class="btn line sm is-off" id="gvScan" aria-disabled="true" target="_blank" rel="noopener">Solscan</a>
@@ -157,70 +197,27 @@
       </div>
     </div>
 
-    <!-- your workspace, saved between machines -->
-    <div class="resume" id="resume" hidden>
-      <div class="rs-l">
-        <span class="rs-k"><i class="dot"></i><span id="rsK">Saved</span></span>
-        <b class="rs-h" id="rsH">Your workspace is saved.</b>
-        <span class="rs-p" id="rsP"></span>
-      </div>
-      <div class="rs-r">
-        <button class="btn line" type="button" id="rsDl">Download it</button>
-        <button class="btn ink" type="button" id="rsGo">Pick up where you left off</button>
-      </div>
-    </div>
-
-    </div>
-
-    <div class="col col-b">
-    <!-- start a machine -->
-    <div class="launch" id="launch">
-      <div class="lc">
-        <p class="lx-l">What to run</p>
-        <div class="tpl" role="radiogroup" aria-label="Template">
-          <button type="button" role="radio" aria-checked="true" data-tpl="workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H9l-5 4z"/></svg><b>Your AI</b><small>Chat, files, runs code</small></button>
-          <button type="button" role="radio" aria-checked="false" data-tpl="jupyter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m5 10V5m5 14v-7m5 7V8"/></svg><b>Jupyter</b><small>Notebooks with CUDA</small></button>
-          <button type="button" role="radio" aria-checked="false" data-tpl="ssh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M12 17h7"/></svg><b>SSH</b><small>A bare Linux box</small></button>
-        </div>
-        <ul class="tpl-info" id="tplInfo"></ul>
-        <div class="mpick" id="mpickWrap"><p class="lx-l">Model</p><div class="models" role="radiogroup" aria-label="Model" id="modelPick"></div></div>
-        <label class="sshk" id="sshK" hidden><span>Your SSH public key</span><textarea id="sshKey" rows="3" placeholder="ssh-ed25519 AAAA… you@laptop" spellcheck="false"></textarea></label>
-      </div>
-      <div class="lc">
-        <p class="lx-l">Card <span class="lx-sub">Bigger cards unlock as you hold more.</span></p>
-        <div class="cards-pick" role="radiogroup" aria-label="GPU" id="cardPick"></div>
-        <div class="lx-go">
-          <span id="startHint">&nbsp;</span>
-          <button class="btn ink" type="button" id="startBtn" disabled>Start my machine</button>
-        </div>
-      </div>
-    </div>
-
     <!-- running machine -->
     <div class="mach" id="mach" hidden>
-      <i class="mach-art" aria-hidden="true"></i>
+      <div class="mach-art vc wait" id="machCard" data-c="0" aria-hidden="true"><img src="art/cards/card-0-sm.webp" alt="" width="720" height="420" decoding="async"><i class="fan f0"><i></i></i><i class="fan f1"><i></i></i></div>
       <div class="mach-l">
-        <div class="mach-k"><i class="dot" id="machDot"></i><span id="machState">Starting</span></div>
+        <div class="mach-k"><i class="dot" id="machDot"></i><span id="machState">Running on your card</span></div>
         <b class="mach-name" id="machName">Mid-range · 24 GB</b>
-        <ol class="boot" id="boot">
-          <li data-k="card">Card reserved</li>
-          <li data-k="boot">Machine booting</li>
-          <li data-k="model">Model loading</li>
-          <li data-k="ready">Ready</li>
-        </ol>
       </div>
+      <div class="mach-c"><b id="mLeft">-</b><span>charge left</span><div class="chips live" id="mChips" aria-hidden="true"></div></div>
       <div class="mach-r">
         <dl class="mach-facts">
           <div><dt>Card</dt><dd id="mGpu">-</dd></div>
           <div><dt>Machine ID</dt><dd id="mId">-</dd></div>
-          <div><dt>Running</dt><dd id="mUp">0 m</dd></div>
-          <div><dt>Charge left</dt><dd id="mLeft">-</dd></div>
+          <div><dt>On for</dt><dd id="mUp">0 m</dd></div>
         </dl>
+        <p class="mach-low" id="mLow" hidden></p>
         <div class="mach-access" id="access" hidden></div>
-        <button class="btn line" type="button" id="stopBtn">Stop machine</button>
+        <div class="mach-act">
+          <label class="mach-idle" id="idleL">When it's quiet <select id="idleSel"><option value="">keep running</option><option value="15">stop after 15 min</option><option value="20">stop after 20 min</option><option value="30">stop after 30 min</option><option value="60">stop after 1 hour</option></select></label>
+          <button class="btn line" type="button" id="stopBtn">Stop machine</button>
+        </div>
       </div>
-    </div>
-
     </div>
 
     <!-- the workspace -->
@@ -234,12 +231,14 @@
         <ul class="ws-files" id="fileList"><li class="muted">Drop files in the chat</li></ul>
       </aside>
       <div class="ws-main">
-        <div class="ws-top"><span id="chatTitle">New chat</span><span class="ws-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Only yours · on your card</span></div>
+        <div class="ws-top"><div class="ws-tabs" id="wsTabs" role="tablist" aria-label="Workspace" hidden><button type="button" role="tab" data-ws="chat" aria-selected="true" aria-controls="chatPane">Chat</button><button type="button" role="tab" data-ws="pics" aria-selected="false" aria-controls="picPane" tabindex="-1">Pictures</button></div><span id="chatTitle">New chat</span><button type="button" class="btn line sm" id="shareBtn" hidden>Share</button><span class="ws-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Not shared · on your card</span></div>
+        <div class="ws-pane" id="chatPane">
         <div class="ws-thread live" id="thread">
           <div class="ws-empty" id="empty">
             <img src="art/logo.svg" alt="" width="36" height="36">
             <b>Start your machine to talk to it.</b>
             <span>Ask anything. Hand it a CSV, a PDF's text, a wallet export. It writes and runs Python on your card to check its answers.</span>
+            <button type="button" class="btn line" id="emStart" hidden>Start my AI</button>
             <div class="ideas" id="ideas">
               <button type="button">Plan a token launch week, hour by hour</button>
               <button type="button">Here's a CSV, find what's odd in it</button>
@@ -254,9 +253,40 @@
             <label class="ws-chip file-btn"><input type="file" id="fileIn" multiple hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5 5 10a1.8 1.8 0 0 0 2.5 2.5L13 7a3 3 0 0 0-4.2-4.2L3.3 8.3"/></svg>Files</label>
             <span class="ws-chip on">Runs code</span>
             <span class="ws-model" id="modelName"></span>
-            <button class="ws-send" type="submit" id="send" aria-label="Send" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button>
+            <button class="ws-send" type="submit" id="send" aria-label="Send" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-go" d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/><rect class="i-stop" x="4" y="4" width="8" height="8" rx="1.5"/></svg></button>
           </div>
         </form>
+        </div>
+        <div class="ws-pane" id="picPane" hidden>
+          <div class="pc" id="pc">
+            <div class="pc-stage" id="pcStage">
+              <img id="pcImg" alt="" hidden>
+              <div class="pc-cells" id="pcCells" aria-hidden="true" hidden></div>
+              <div class="pc-empty" id="pcEmpty">
+                <b id="pcEmptyH">Make a picture on your card.</b>
+                <span>Say what you want to see. The first one after each start takes longer: your card downloads the picture model, about 16 GB, on your charge.</span>
+                <div class="ideas" id="pcIdeas">
+                  <button type="button">A harbour town at dawn, thin fog, 35 mm film photo</button>
+                  <button type="button">A paper-cut fox crossing a snowy forest</button>
+                  <button type="button">A white running shoe on wet black stone, product photo</button>
+                </div>
+              </div>
+            </div>
+            <div class="pc-info" id="pcInfo">
+              <div class="pc-now" id="pcNow" hidden><p id="pcWords"></p><div class="pc-act"><button type="button" class="link" id="pcSave">Save</button><button type="button" class="link" id="pcAgain">Use again</button><button type="button" class="link" id="pcChange">Change</button><button type="button" class="link" id="pcDel">Delete</button></div></div>
+              <div class="pc-work" id="pcWork" hidden role="status"><b id="pcStep"></b><span id="pcSub"></span></div>
+            </div>
+            <ul class="pc-strip" id="pcStrip" aria-label="Your pictures"></ul>
+          </div>
+          <form class="ws-composer" id="pcForm">
+            <div class="att-row" id="pcFrom"></div>
+            <textarea class="ws-ta" id="pcMsg" rows="1" maxlength="1500" placeholder="Describe a picture" aria-label="Describe a picture"></textarea>
+            <div class="ws-tools">
+              <div class="pc-shape" id="pcShape" role="radiogroup" aria-label="Shape"><button type="button" role="radio" aria-checked="true" data-shape="square">Square</button><button type="button" role="radio" aria-checked="false" data-shape="wide" tabindex="-1">Wide</button><button type="button" role="radio" aria-checked="false" data-shape="tall" tabindex="-1">Tall</button></div>
+              <button class="btn ink sm" type="submit" id="pcGo" disabled>Make it</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
     <!-- buy time with SOL: one payment, split in two -->
@@ -264,10 +294,10 @@
       <div class="by-l">
         <p class="lx-l">Buy time <span class="lx-sub">Anyone can. Holders pay less.</span></p>
         <h3 class="by-h"><span class="bh-top">Top up hours.</span><span class="bh-out">Out of charge? Buy hours.</span><span class="bh-new">No $VRAM yet? Buy hours.</span></h3>
-        <p class="by-p">Paid in SOL, straight from your wallet. The card is paid first. The rest buys $VRAM on the market and burns it in the same transaction, in public.</p>
+        <p class="by-p">Paid in SOL, straight from your wallet. The card is paid first. The rest is set aside to buy $VRAM on the market and burn it, in public.</p>
         <div class="by-split" aria-hidden="true">
           <i><img src="art/cards/card-1-sm.webp" alt="" width="720" height="516" decoding="async"><b id="byCard">Half</b><span>Rents the card</span></i>
-          <i><img src="art/token.webp" alt="" width="480" height="394" decoding="async"><b id="byBurn">Half</b><span>Buys $VRAM and burns it</span></i>
+          <i><img src="art/token.webp" alt="" width="480" height="394" decoding="async"><b id="byBurn">Half</b><span>Set aside to buy and burn $VRAM</span></i>
         </div>
       </div>
       <div class="by-r">
@@ -291,11 +321,137 @@
       </div>
     </div>
 
-    <p class="foot-note">Signed in as <span id="who">-</span> · <span id="store">0 MB</span> of <span id="storeMax">5 GB</span> saved · <button type="button" class="link" id="signOut">Sign out</button></p>
+    <p class="foot-note" id="foot">Signed in as <span id="who">-</span> · <span id="store">0 MB</span> of <span id="storeMax">5 GB</span> saved · <button type="button" class="link" id="signOut">Sign out</button></p>
+  </section>
+
+  <!-- use it anywhere: keys for your own card -->
+  <section class="view wrap" id="vAnywhere" hidden aria-labelledby="anH">
+    <div class="v-l">
+      <h1 id="anH">Use your card anywhere.</h1>
+      <p class="v-p">Talk to the AI on your card from an app on your phone or computer. It spends the same charge as this page.</p>
+      <p class="an-now" id="anNow"><i class="dot"></i><span id="anNowT">Reading your card</span></p>
+
+      <form class="key-form" id="keyForm">
+        <label class="v-lb" for="keyName">Make a key. It works like a password for one app.</label>
+        <div class="v-row"><input id="keyName" maxlength="40" placeholder="Name it, like My phone" autocomplete="off"><button class="btn ink" type="submit" id="keyMake">Make key</button></div>
+        <label class="sw wide"><input type="checkbox" role="switch" id="keyAuto" aria-describedby="keyAutoNote"><i aria-hidden="true"></i><span>Let this key start my card<small id="keyAutoNote"></small></span></label>
+        <p class="v-note" id="keyFull" hidden></p>
+      </form>
+      <div class="key-new" id="keyNew" hidden>
+        <b>Your key. It's shown this one time.</b>
+        <code id="keyVal"></code>
+        <div class="v-btns"><button type="button" class="btn ink" id="keyCopy" data-copy="">Copy key</button><button type="button" class="btn line" id="exTest">Try the key</button><button type="button" class="btn line" id="keyDone">I saved it</button></div>
+        <div class="ex-out" id="exOut" hidden aria-live="polite"><small id="exMs"></small><p id="exSay"></p></div>
+        <p class="v-note">Whoever has it can use your card and spend your charge. It can't sign in, read your chats or move anything.</p>
+      </div>
+
+      <h2 class="v-lb" id="keysH" hidden>Your keys</h2>
+      <ul class="key-list" id="keyList"></ul>
+    </div>
+
+    <div class="v-r an-r">
+      <div class="cbx">
+        <h2>Set it up in Chatbox</h2>
+        <p class="v-note">A chat app for iPhone, Android, Windows, Mac and Linux. We don't make it.</p>
+        <ol class="ex-steps">
+          <li class="an-1"><span>Get the app.</span> <a class="btn line sm" href="https://chatboxai.app" target="_blank" rel="noopener" id="anGet">Get Chatbox</a></li>
+          <li>In Chatbox, open <b>Settings</b>, then <b>Model Provider</b>, and press <b>Add</b>. Call it <b>VRAM</b> and pick <b>OpenAI API Compatible</b>.</li>
+          <li>Copy these three into the boxes with the same names.
+            <dl class="an-addr">
+              <div><dt>API Key</dt><dd><code id="anKey" hidden></code><button type="button" class="link" id="anMake">Make a key</button></dd><button type="button" class="btn line sm" id="anKeyCopy" data-copy="" hidden>Copy</button></div>
+              <div><dt>API Host</dt><dd><code id="anUrl">-</code></dd><button type="button" class="btn line sm" id="anUrlCopy" data-copy="">Copy</button></div>
+              <div><dt>Model</dt><dd><code>vram</code></dd><button type="button" class="btn line sm" data-copy="vram">Copy</button></div>
+            </dl></li>
+          <li>Turn your card on here, press <b>Check</b> there, and start a chat.</li>
+        </ol>
+      </div>
+      <details class="ex" id="exMore">
+        <summary>Writing code? Python, curl and Cursor</summary>
+        <div class="ex-top">
+          <div class="ex-tabs" id="exTabs" role="tablist" aria-label="Example">
+            <button type="button" role="tab" data-ex="python" aria-selected="true" aria-controls="exBody">Python</button><button type="button" role="tab" data-ex="curl" aria-selected="false" aria-controls="exBody">curl</button><button type="button" role="tab" data-ex="cursor" aria-selected="false" aria-controls="exBody">Cursor</button>
+          </div>
+          <button type="button" class="btn line sm" id="exCopy" data-copy="">Copy</button>
+        </div>
+        <div class="ex-body" id="exBody" role="tabpanel" aria-label="Example">
+          <pre id="exCode" tabindex="0"></pre>
+          <div id="exCursor" hidden>
+            <ol class="ex-steps">
+              <li>Open <b>Cursor Settings</b>, then <b>Models</b>, then <b>API Keys</b>.</li>
+              <li>Paste your key under <b>OpenAI API Key</b>.</li>
+              <li>Turn on <b>Override OpenAI Base URL</b> and paste <code id="curUrl"></code></li>
+              <li>Add a custom model called <code>vram</code> and pick it in the chat.</li>
+            </ol>
+            <p class="v-note" id="curCtx"></p>
+            <p class="v-note">While that switch is on, Cursor sends its other OpenAI models here too. Turn it off to get them back.</p>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+  <!-- give charge to a friend -->
+  <section class="view wrap" id="vGive" hidden aria-labelledby="gvTitle">
+    <div class="v-l" id="gvIn" hidden>
+      <h1 id="giH">Somebody gave you your own AI.</h1>
+      <span class="gv-big gi-n" id="giN" hidden></span>
+      <p class="v-p" id="giP"></p>
+      <div class="gi-act">
+        <div class="v-btns gi-b"><button type="button" class="btn ink big-btn" id="giTake">Take it</button><button type="button" class="btn line big-btn" id="giNo">Not now</button></div>
+        <p class="v-note" id="giNote" hidden>Signs a message. Never a transaction. <span class="gi-no">No wallet yet? <a href="https://phantom.com/download" target="_blank" rel="noopener">Phantom</a> is free.</span> <button type="button" class="link" id="giWays">Other ways to sign in</button></p>
+      </div>
+    </div>
+    <div class="v-l" id="gvOut">
+      <h1 id="gvTitle">Give charge to a friend.</h1>
+      <p class="v-p">Pick how much, send the link. They sign in with their own wallet and it's theirs. They don't need to hold anything to use it on a 24 GB card.</p>
+      <form class="gv-form" id="gvForm">
+        <output class="gv-big" id="gvBig" for="gvAmt">1 h</output>
+        <span class="gv-on">on a 24 GB card</span>
+        <input type="range" id="gvAmt" min="15" max="60" step="15" value="60" aria-label="How much charge">
+        <div class="gv-q" id="gvQ"><button type="button" class="btn line sm" data-m="45">45 min</button><button type="button" class="btn line sm" data-m="60">1 h</button><button type="button" class="btn line sm" data-m="180">3 h</button><button type="button" class="btn line sm" data-m="480">8 h</button></div>
+        <div class="gv-f"><span class="v-note" id="gvLeft"></span><button class="btn ink" type="submit" id="gvMake" disabled>Make the link</button></div>
+        <p class="v-note" id="gvNone" hidden></p>
+      </form>
+      <div class="key-new" id="gvNew" hidden>
+        <b id="gvNewH">Ready to send.</b>
+        <code id="gvUrl"></code>
+        <div class="v-btns"><button type="button" class="btn ink" id="gvNewCopy" data-copy="">Copy link</button><button type="button" class="btn line" id="gvShare">Share</button><button type="button" class="btn line" id="gvAgain">Make another</button></div>
+        <p class="v-note">The first wallet to take it gets it.</p>
+      </div>
+    </div>
+    <figure class="gf" id="gvFig" aria-hidden="true">
+      <img class="gf-card" src="art/cards/card-0.webp" alt="" width="1600" height="934" decoding="async">
+      <svg class="ga-lines" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M77.5 37.3V12"/><path d="M40 64.4V76"/></svg>
+      <i class="ga-pt" style="left:77.5%;top:37.3%"></i><i class="ga-pt" style="left:40%;top:64.4%"></i>
+      <div class="co gf-a"><span class="tag">Model on the card</span><b>Qwen3.8 27B</b><span class="co-sub">Chats, reads files, runs code.</span></div>
+      <div class="co gf-b"><span class="tag" id="gfT">Charge on the card</span><div class="chips" id="gfChips"></div><span class="co-sub" id="gfU"></span></div>
+    </figure>
+    <div class="v-r">
+      <dl class="gv-rules" id="gvRules">
+        <div><dt>Works once</dt><dd>The first wallet to take it gets all of it.</dd></div>
+        <div><dt>Comes back</dt><dd>If nobody takes it in 3 days, or you take it back first, it's yours again, for as long as it still lasts.</dd></div>
+        <div><dt>Same clock</dt><dd>It runs out when it would have run out with you.</dd></div>
+        <div><dt>Stays yours</dt><dd>Hours you bought can't be passed on, and a running card keeps what it needs to run.</dd></div>
+      </dl>
+      <h2 class="v-lb" id="gvH2" hidden>Your links</h2>
+      <ul class="key-list" id="gvList"></ul>
+    </div>
   </section>
 </main>
 
+<dialog class="ask" id="shareD" aria-labelledby="sdH">
+  <form method="dialog">
+    <h2 id="sdH">Share this chat</h2>
+    <p id="sdP">Anyone with the link can read it, no wallet needed. We don't add your wallet, but everything in the chat is public. What you say later stays out until you update it.</p>
+    <label class="sw wide"><input type="checkbox" role="switch" id="sdSteps"><i aria-hidden="true"></i><span>Show the code it ran and the results</span></label>
+    <p class="v-note" id="sdNot" hidden>Not on the page yet. Press Update the page.</p>
+    <div class="sd-link" id="sdLink" hidden><code id="sdUrl"></code><button type="button" class="btn ink sm" id="sdCopy" data-copy="">Copy link</button></div>
+    <div class="v-btns"><button type="submit" class="btn line" value="close">Close</button><button type="button" class="btn line" id="sdOff" hidden>Delete the page</button><button type="button" class="btn ink" id="sdGo">Make the page</button></div>
+  </form>
+</dialog>
+<dialog class="ask" id="ask" aria-labelledby="askH"><form method="dialog"><h2 id="askH"></h2><p id="askP"></p><div class="v-btns"><button class="btn line" value="no" id="askNo">Cancel</button><button class="btn ink" value="yes" id="askYes">OK</button></div></form></dialog>
+
+<p class="sr" id="say" role="status"></p>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js/app.js?v=16" type="module"></script>
+<script src="js/app.js?v=31" type="module"></script>
 </body>
 </html>

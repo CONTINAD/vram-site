@@ -65,10 +65,11 @@ const tierOf = (a) => TIER_MIN.reduce((t, m, i) => (a >= m ? i : t), -1);
 const S = { amt: 2e6 };
 
 // once the coin is live the sentence runs on its real fees and real holders; the example is gone
-const REAL = { on: false, known: false, gpuHDay: 0, weight: 0, usd: 0, minutes: 0, holders: 0 };
+const REAL = { on: false, known: false, gpuHDay: 0, dayGpuH: 0, byHour: [], readAt: 0, weight: 0, usd: 0, minutes: 0, holders: 0 };
 // known = the engine has said whether the coin is live. Until then no example is shown: it could be a page opened after
 // launch while the engine restarts. A browser that saw the coin live keeps the last real numbers instead.
 const SAVED = "vram.lastLive";
+const mode = () => { document.documentElement.dataset.mode = !REAL.known ? "wait" : REAL.on ? "live" : "example"; }; // css: .ex and .re
 function calc() {
   if (!REAL.known) { const tier = tierOf(S.amt); return { tier, card: Math.max(0, tier), hours: 0, wait: true }; }
   if (REAL.on) {
@@ -158,7 +159,8 @@ function render() {
   // the rest of the page follows the hero
   $("#wBal").textContent = fmt(S.amt);
   $("#wLevel").textContent = r.tier < 0 ? "None yet" : `${r.tier + 1} · ${c.gb} card`;
-  $("#actH").textContent = fmt(Math.min(24, h) * 7, 1);
+  $("#actH").textContent = REAL.known && !REAL.on ? fmt(Math.min(24, h) * 7, 1) : fmt(REAL.dayGpuH, REAL.dayGpuH < 100 ? 1 : 0);
+  $("#termR").textContent = `${c.ready} min`; $("#askModel").textContent = c.model; $("#saveRoom").textContent = `${SPACE[r.card]} GB`;
   $("#actCard").textContent = c.gb;
   $("#actKeep").textContent = KEEP[r.card];
   $("#bootImg").src = `art/cards/${CARD_IMG[r.card]}-sm.webp`;
@@ -263,6 +265,7 @@ setInterval(() => {
   if (el === 0) { bar.style.transition = "none"; bar.style.setProperty("--f", 0); bar.offsetWidth; bar.style.transition = ""; }
   else bar.style.setProperty("--f", (el / 60).toFixed(3));
   const s = Math.round(rate * ((performance.now() - opened) / 1000));
+  $("#wLast").textContent = !REAL.readAt ? "Every 60 s" : ((n) => (n < 5 ? "just now" : n < 90 ? `${n} s ago` : `${Math.round(n / 60)} min ago`))(Math.max(0, Math.round((Date.now() - REAL.readAt) / 1000)));
   $("#coSince").textContent = !REAL.known ? "Checking" : rate > 0 ? `${Math.floor(s / 60)} m ${String(s % 60).padStart(2, "0")} s` : "Nothing yet";
 }, 1000);
 
@@ -286,6 +289,7 @@ if (!reduce && matchMedia("(pointer: fine)").matches) {
 // the line under the hero: the example's assumptions before launch, the real pace after, and honest words in between
 const EXAMPLE_NOTE = $("#amtNote").innerHTML;
 function heroNote(late) {
+  const was = document.documentElement.dataset.mode; mode(); if (was && was !== document.documentElement.dataset.mode) go(step); // the window starts its step over with what is true now
   const n = $("#amtNote");
   if (REAL.known && !REAL.on) { n.innerHTML = EXAMPLE_NOTE; asBtn.hidden = false; return; }
   if (!asPanel.hidden) asOpen(false);
@@ -382,6 +386,14 @@ let heatBuilt = false, heatVals = [];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], DAYL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 function rnd(seed) { return () => ((seed = (seed * 16807) % 2147483647) / 2147483647); }
 function buildHeat() {
+  const g = $("#heat");
+  if (!heatBuilt) { g.innerHTML = DAYS.map((d) => `<span>${d}</span>` + "<i></i>".repeat(24)).join(""); heatBuilt = true; }
+  const paint = (rel) => $$("i", g).forEach((c, k) => c.style.setProperty("--a", (0.07 + 0.93 * rel(k)).toFixed(3)));
+  if (REAL.on || !REAL.known) { // what the engine really handed out, in your own time zone
+    heatVals = Array(168).fill(0);
+    for (const x of REAL.byHour) { const t = new Date(x.at); heatVals[((t.getDay() + 6) % 7) * 24 + t.getHours()] += x.gpuH; }
+    const max = Math.max(...heatVals); return paint((k) => (max > 0 ? Math.sqrt(heatVals[k] / max) : 0));
+  }
   const r = rnd(7), week = Math.min(24, calc().hours) * 7, raw = [];
   for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) {
     const v = 0.35 + Math.exp(-((h - 15) ** 2) / 14) + 0.55 * Math.exp(-((h - 21) ** 2) / 6) + (d >= 5 ? -0.12 : 0.06 * d) + r() * 0.35;
@@ -389,17 +401,14 @@ function buildHeat() {
   }
   const sum = raw.reduce((a, b) => a + b, 0), max = Math.max(...raw);
   heatVals = raw.map((v) => (v / sum) * week);
-  const g = $("#heat");
-  if (!heatBuilt) {
-    g.innerHTML = DAYS.map((d, di) => `<span>${d}</span>` + raw.slice(di * 24, di * 24 + 24).map(() => "<i></i>").join("")).join("");
-    heatBuilt = true;
-  }
-  $$("i", g).forEach((c, k) => c.style.setProperty("--a", (0.07 + 0.93 * Math.pow(raw[k] / max, 2.2)).toFixed(3)));
+  paint((k) => Math.pow(raw[k] / max, 2.2));
 }
 const WALK = [[3, 20], [1, 14], [5, 21], [0, 9], [3, 15]];
-function tipTo([d, h]) {
-  const g = $("#heat"), cells = $$("i", g), cell = cells[d * 24 + h], tip = $("#tip");
-  cells.forEach((c) => c.classList.remove("hot")); cell.classList.add("hot");
+const walk = () => (REAL.known && !REAL.on ? WALK : heatVals.map((v, k) => [v, k]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, k]) => [Math.floor(k / 24), k % 24])); // live: the fullest hours
+function tipTo(at) {
+  const g = $("#heat"), cells = $$("i", g), tip = $("#tip"); cells.forEach((c) => c.classList.remove("hot"));
+  tip.style.display = at ? "" : "none"; if (!at) return; // nothing handed out yet
+  const [d, h] = at, cell = cells[d * 24 + h]; cell.classList.add("hot");
   const day = heatVals.slice(d * 24, d * 24 + 24).reduce((a, b) => a + b, 0), v = heatVals[d * 24 + h];
   $("#tipH").textContent = `${DAYS[d]} ${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
   $("#tipV").textContent = `+${fmt(v, 2)} h`;
@@ -415,14 +424,14 @@ const ENTER = [
   () => {},
   (still) => {
     buildHeat();
-    requestAnimationFrame(() => tipTo(WALK[0]));
-    if (!still) WALK.slice(1).forEach((c, i) => later(() => tipTo(c), 1150 * (i + 1)));
+    const w = walk(); requestAnimationFrame(() => tipTo(w[0]));
+    if (!still) w.slice(1).forEach((c, i) => later(() => tipTo(c), 1150 * (i + 1)));
   },
   (still) => {
     const lis = $$("#bootLog li"), c = CARD[calc().card];
     const memNow = $("#memNow"), bar = $("#memBar"), pct = $("#blPct"), pull = lis[3], tt = $("#termT");
     const done = () => { lis.forEach((l) => l.classList.add("in")); pull.classList.add("done"); pct.textContent = `${fmt(c.size, c.size % 1 ? 1 : 0)} GB`; memNow.textContent = fmt(c.size, 1); bar.style.setProperty("--f", c.size / c.cap); tt.textContent = "4:12"; };
-    if (still) return done();
+    if (still || !REAL.known || REAL.on) return done(); // the clock and the download are an example too
     lis.forEach((l) => l.classList.toggle("in", false)); pull.classList.toggle("done", false); bar.style.setProperty("--f", 0); memNow.textContent = "0.0"; pct.textContent = "0%"; tt.textContent = "0:00";
     [0, 1, 2, 3].forEach((k) => later(() => lis[k].classList.add("in"), 200 + k * 420));
     const start = 1700, dur = 3200, t = performance.now() + start;
@@ -453,7 +462,7 @@ const ENTER = [
     later(type, 2700);
   },
   (still) => {
-    const s = $("#stamp"), rows = $$("#tree li"), win = $("#win");
+    const s = $("#stamp"), rows = $$("#tree li").filter((x) => still || x.offsetParent), win = $("#win");
     if (still) { rows.forEach((r) => r.classList.add("in")); s.classList.toggle("open", false); s.classList.add("hit"); return; }
     rows.forEach((r) => r.classList.toggle("in", false)); s.classList.toggle("hit", false); s.classList.add("open"); win.classList.toggle("thud", false);
     rows.forEach((r, n) => later(() => r.classList.add("in"), 250 + n * 160));
@@ -487,7 +496,7 @@ async function split() {
   splitting = true;
   if (!stripsReady) placeStrips();
   ticket.classList.add("split");
-  holdN.textContent = "Half rents the card. Half buys $VRAM and burns it, and the burn posts here with its Solscan link.";
+  holdN.textContent = "Half rents the card. Half is set aside to buy $VRAM and burn it. Each burn posts here with its Solscan link.";
   const parts = $$(":scope > div", strips);
   splitAnims = parts.map((p, i) => p.animate([
     { transform: "none", opacity: 1 },
@@ -569,13 +578,14 @@ const ioNav = new IntersectionObserver((es) => es.forEach((e) => { if (e.isInter
 let tt;
 const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 2400); };
 // The contract and X link come from the engine (TOKEN_MINT / X_URL on Railway). The engine keeps the contract
-// back until the pump.fun curve is on chain, so this asks every 15 s until both are in.
+// back until the pump.fun curve is on chain, so this asks every 5 s until it is there, and at once when somebody comes back to the tab.
 let CA = "";
+const engine = (p) => fetch(API + p, { signal: AbortSignal.timeout(12000) }).then((r) => { if (!r.ok) throw new Error(`Error ${r.status}`); return r.json(); }); // an error with words in it is no answer either
 function showLaunch({ contract, x } = {}) {
   if (x && /^https:\/\//.test(x)) ["#caX", "#footX"].forEach((s) => { const a = $(s); a.href = x; a.hidden = false; });
   if (!contract || CA) return;
   CA = contract;
-  loadLive(); // live now: the example leaves the page at once
+  if (!REAL.on) loadLive(); // live now: the example leaves the page at once
   $("#caAddr").textContent = CA;
   $("#caSt").innerHTML = '<i class="dot on"></i>Live on pump.fun';
   const scan = $("#caScan"); scan.href = `https://solscan.io/token/${CA}`; scan.classList.remove("is-off"); scan.removeAttribute("aria-disabled");
@@ -583,12 +593,14 @@ function showLaunch({ contract, x } = {}) {
   cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(CA); cp.textContent = "Copied"; setTimeout(() => (cp.textContent = "Copy"), 1600); } catch { toast(CA); } });
   $$("[data-ca-short]").forEach((el) => (el.innerHTML = `<i class="dot on"></i><span>$VRAM ${CA.slice(0, 4)}…${CA.slice(-4)}</span>`));
 }
+let polling = 0;
 async function pollLaunch() {
-  let l = {};
-  try { l = await fetch(API + "/api/launch").then((r) => r.json()); showLaunch(l); } catch { /* engine not reachable: keep "Launching on pump.fun" */ }
-  if (!CA || !l.x) setTimeout(pollLaunch, 15000);
+  clearTimeout(polling); let l = {};
+  try { l = await engine("/api/launch"); showLaunch(l); } catch { /* engine not reachable: what is there stays */ }
+  clearTimeout(polling); if (!CA || !l.x) polling = setTimeout(pollLaunch, CA ? 15000 : 5000);
 }
 pollLaunch();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (!CA) pollLaunch(); loadLive(); } });
 const appUrl = new URL("app.html", location.href).href;
 $("#urlText").textContent = appUrl.replace(/^https?:\/\//, "").replace(/^[^/]*github\.io\//, "");
 $("#urlPill").addEventListener("click", async () => {
@@ -613,37 +625,44 @@ function liveLabel() {
 setInterval(liveLabel, 1000);
 const seenRows = new Set();
 let firstRows = true, again = 0;
+/** The totals, the burns and the prices: from the engine, or the last real ones while it can't be reached. */
+function totals(st, t) {
+  const d = (n) => ({ minimumFractionDigits: n, maximumFractionDigits: n });
+  roll($("#tSess"), t.sessions || 0, d(0));
+  roll($("#tGpu"), +(t.gpuH || 0).toFixed(1), d(1));
+  roll($("#tPaid"), +(t.paidUsd || 0).toFixed(2), d(2), { prefix: "$" });
+  roll($("#tClaims"), t.claims || 0, d(0));
+  roll($("#tBurns"), t.burns || 0, d(0));
+  const b = st.burn || {};
+  if (b.burnedTokens > 0) {
+    odo($("#burnBig"), b.burnedTokens >= 1e6 ? `${fmt(b.burnedTokens / 1e6, 2)}M` : fmt(b.burnedTokens));
+    $("#burnSub").textContent = `${fmt(b.burns)} ${b.burns === 1 ? "burn" : "burns"} so far.${b.owedSol > 0 ? ` ${fmt(b.owedSol, 3)} SOL set aside for the next one.` : ""}`;
+  } else if (b.owedSol > 0) $("#burnSub").textContent = `Nothing burned yet. ${fmt(b.owedSol, 3)} SOL is set aside for the first burn.`;
+  roll($("#bnSol"), +(b.burnedSol || 0).toFixed(2), d(2));
+  roll($("#bnHours"), Math.round(b.boughtHours || 0), d(0));
+  const usd = st.topups?.usdPerHour, disc = (st.perks || []).map((x) => x.discount || 0);
+  if (usd?.length) $$("#prices li b").forEach((el, i) => { roll(el, +(usd[i] * (1 - (i ? disc[i] || 0 : 0))).toFixed(2), d(2), { prefix: "$", suffix: " an hour" }); el.classList.add("v"); });
+  if (st.treasury) $("#padT").innerHTML = `Public wallet <a class="link" href="https://solscan.io/account/${encodeURIComponent(st.treasury)}" target="_blank" rel="noopener">${esc(st.treasury.slice(0, 4))}…${esc(st.treasury.slice(-4))}</a>`;
+}
 async function loadLive() {
   try {
-    const [st, lg] = await Promise.all([fetch(API + "/api/stats").then((r) => r.json()), fetch(API + "/api/log").then((r) => r.json())]);
-    const t = lg.totals || {};
-    LIVE.at = Date.now(); LIVE.down = false; LIVE.live = !!st.live; liveLabel();
-    if (st.live) {
-      Object.assign(REAL, { on: true, known: true, gpuHDay: (st.pace?.gpuHPerHour || 0) * 24, weight: st.weight || 0, usd: st.pace?.feesUsd || 0, minutes: st.pace?.minutes || 0, holders: st.holders || 0 });
+    const [st, lg] = await Promise.all([engine("/api/stats"), engine("/api/log")]);
+    if (typeof st.live !== "boolean") throw new Error("not the engine");
+    const t = lg.totals || {}, on = st.live || !!st.mint; // an address that is out counts, too, even when the engine misses a key
+    LIVE.at = Date.now(); LIVE.down = false; LIVE.live ||= on; liveLabel();
+    if (on) {
+      Object.assign(REAL, { on: true, known: true, gpuHDay: (st.pace?.gpuHPerHour || 0) * 24, dayGpuH: st.dayPoolGpuH || 0, byHour: st.byHour || [], readAt: st.lastTickAt ? Date.parse(st.lastTickAt) : 0, weight: st.weight || 0, usd: st.pace?.feesUsd || 0, minutes: st.pace?.minutes || 0, holders: st.holders || 0 });
       heroNote();
-      try { if (st.mint) localStorage.setItem(SAVED, JSON.stringify({ at: LIVE.at, real: REAL, mint: st.mint, x: st.x })); } catch { /* private window */ }
-      render();
+      try { if (st.mint) localStorage.setItem(SAVED, JSON.stringify({ at: LIVE.at, real: REAL, mint: st.mint, x: st.x, t, st: { burn: st.burn, topups: st.topups, perks: st.perks, treasury: st.treasury } })); } catch { /* private window */ }
+      render(); showLaunch({ contract: st.mint, x: st.x });
     } else if (!REAL.known) { REAL.known = true; try { localStorage.removeItem(SAVED); } catch { /* private window */ } heroNote(); render(); }
-    const d = (n) => ({ minimumFractionDigits: n, maximumFractionDigits: n });
-    roll($("#tSess"), t.sessions || 0, d(0));
-    roll($("#tGpu"), +(t.gpuH || 0).toFixed(1), d(1));
-    roll($("#tPaid"), +(t.paidUsd || 0).toFixed(2), d(2), { prefix: "$" });
-    roll($("#tClaims"), t.claims || 0, d(0));
-    roll($("#tBurns"), t.burns || 0, d(0));
-    const b = st.burn || {};
-    if (b.burnedTokens > 0) {
-      odo($("#burnBig"), b.burnedTokens >= 1e6 ? `${fmt(b.burnedTokens / 1e6, 2)}M` : fmt(b.burnedTokens));
-      $("#burnSub").textContent = `${fmt(b.burns)} ${b.burns === 1 ? "burn" : "burns"} so far.${b.owedSol > 0 ? ` ${fmt(b.owedSol, 3)} SOL set aside for the next one.` : ""}`;
-    } else if (b.owedSol > 0) $("#burnSub").textContent = `Nothing burned yet. ${fmt(b.owedSol, 3)} SOL is set aside for the first burn.`;
-    roll($("#bnSol"), +(b.burnedSol || 0).toFixed(2), d(2));
-    roll($("#bnHours"), Math.round(b.boughtHours || 0), d(0));
-    const usd = st.topups?.usdPerHour, disc = (st.perks || []).map((x) => x.discount || 0);
-    if (usd?.length) $$("#prices li b").forEach((el, i) => { roll(el, +(usd[i] * (1 - (i ? disc[i] || 0 : 0))).toFixed(2), d(2), { prefix: "$", suffix: " an hour" }); el.classList.add("v"); });
+    totals(st, t);
     const sig = (x) => (x ? `${x.slice(0, 4)}…${x.slice(-4)}` : "-");
     const rows = [
       ...(lg.sessions || []).map((s) => ({ at: s.at, cells: [s.wallet, s.card, { workspace: "Your AI", jupyter: "Jupyter", ssh: "SSH" }[s.tool] || s.tool, s.running ? "running" : fmt(s.minutes), `$${fmt(s.cost, 2)}`, s.machineId || "-"] })),
       ...(lg.topups || []).map((u) => ({ at: u.at, tx: u.sig, cells: [u.wallet, u.card, `Bought ${fmt(u.hours)} h`, fmt(u.hours * 60), `${fmt(u.sol, 4)} SOL`, sig(u.sig)] })),
       ...(lg.burns || []).map((x) => ({ at: x.at, tx: x.burn_sig || x.buy_sig, cells: ["Treasury", "-", x.burn_sig ? `Burned ${fmt(x.tokens)} $VRAM` : "Bought back, burning", "-", `${fmt(x.sol, 4)} SOL`, sig(x.burn_sig || x.buy_sig)] })),
+      ...(lg.claims || []).slice(0, 3).map((x) => ({ at: x.at, tx: x.sig, cells: ["Creator", "-", "Claimed creator fees", "-", `${fmt(Number(x.sol), 4)} SOL`, sig(x.sig)] })), // the newest three: there can be one a minute, and they'd push everything else out
     ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 20);
     const last = rows.find((r) => r.tx && !/^mock/.test(r.tx));
     if (last) {
@@ -669,7 +688,7 @@ async function loadLive() {
     LIVE.down = true; liveLabel();
     if (!REAL.known) try {
       const o = JSON.parse(localStorage.getItem(SAVED) || "null");
-      if (o?.real?.on) { Object.assign(REAL, o.real); LIVE.live = true; LIVE.at = o.at; liveLabel(); heroNote(o.at); render(); showLaunch({ contract: o.mint, x: o.x }); }
+      if (o?.real?.on) { Object.assign(REAL, o.real); LIVE.live = true; LIVE.at = o.at; liveLabel(); heroNote(o.at); render(); if (o.st) totals(o.st, o.t || {}); showLaunch({ contract: o.mint, x: o.x }); }
     } catch { /* nothing saved */ }
     clearTimeout(again); again = setTimeout(loadLive, 10000);
   }

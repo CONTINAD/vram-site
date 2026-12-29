@@ -159,6 +159,8 @@ section[id], main[id] { scroll-margin-top: calc(var(--nav) + 16px); }
 .as-panel p { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
 
 /* ---------------- story ---------------- */
+/* the example parts are there only while the engine says the coin isn't live. Not known yet counts as live: no example ever flashes by */
+html:not([data-mode="example"]) .ex, html[data-mode="example"] .re { display: none !important; }
 .story { padding: 168px 0 72px; }
 .words { display: flex; gap: clamp(16px, 3vw, 40px); align-items: flex-end; }
 .words button { flex: 1; background: none; border: 0; padding: 0; text-align: left; font-size: clamp(30px, 4.6vw, 66px); font-weight: 500; letter-spacing: -.045em; line-height: 1; color: rgba(237, 237, 234, .2); transition: color .35s var(--ease); }
